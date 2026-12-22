@@ -576,8 +576,28 @@ local function addElements(obj, getScroll, window)
 
 	function obj:Description(text, icon)
 		local scroll = getScroll()
-		local lbl = New("TextLabel", scroll, {
+		local row = New("Frame", scroll, {
 			Size = UDim2.new(1, 0, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			BackgroundTransparency = 1,
+			LayoutOrder = nextOrder(scroll),
+		})
+		New("UIListLayout", row, {
+			FillDirection = Enum.FillDirection.Horizontal,
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			VerticalAlignment = Enum.VerticalAlignment.Top,
+			Padding = UDim.new(0, 7),
+		})
+		if icon then
+			local holder = New("Frame", row, {
+				Size = UDim2.fromOffset(15, 15),
+				BackgroundTransparency = 1,
+				LayoutOrder = 1,
+			})
+			makeIcon(holder, icon, 13, THEME.subtext, { Position = UDim2.fromOffset(1, 1) })
+		end
+		local lbl = New("TextLabel", row, {
+			Size = icon and UDim2.new(1, -22, 0, 0) or UDim2.new(1, 0, 0, 0),
 			AutomaticSize = Enum.AutomaticSize.Y,
 			BackgroundTransparency = 1,
 			Text = text or "",
@@ -586,12 +606,8 @@ local function addElements(obj, getScroll, window)
 			TextWrapped = true,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextYAlignment = Enum.TextYAlignment.Top,
-			LayoutOrder = nextOrder(scroll),
+			LayoutOrder = 2,
 		})
-		New("UIPadding", lbl, { PaddingLeft = UDim.new(0, icon and 22 or 2), PaddingBottom = UDim.new(0, 2) })
-		if icon then
-			makeIcon(lbl, icon, 13, THEME.subtext, { Position = UDim2.fromOffset(2, 2) })
-		end
 		return { SetText = function(_, v) lbl.Text = tostring(v) end }
 	end
 	obj.Label = obj.Description
