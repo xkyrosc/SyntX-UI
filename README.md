@@ -155,6 +155,85 @@ page:Spacer(10)
 
 ---
 
+### Dropdown options
+
+```lua
+-- Single select (default)
+page:Dropdown("Mode", { "Normal", "Fast" }, "Normal", function(v) end)
+
+-- Options with their own icons, plus a search box and a limited height
+page:Dropdown("Rarity", {
+	{ Text = "Rare", Icon = "gem" },
+	{ Text = "Legendary", Icon = "star" },
+}, "Rare", function(v) end, { Searchable = true, MaxVisible = 6 })
+
+-- Multi select: the callback and Get() receive a list of values
+local zones = page:Dropdown("Zones", { "Forest", "Desert", "Snow" }, { "Forest" },
+	function(list) end, { Multi = true })
+zones:Get()                 -- { "Forest" }
+```
+
+The dropdown always shows a down arrow in its header and a check mark on the selected option, so you do not need to add icons. Per-option icons are optional. Options: `Icon` (header icon), `Icons` (map of option name to icon), `Multi`, `Searchable`, `MaxVisible` (default 6; longer lists scroll), `Flag`.
+
+### Range slider
+
+```lua
+local r = page:RangeSlider("Level range", 1, 100, 10, 40, function(lo, hi) end, 1)
+r:Get()                     -- lo, hi
+r:Set(5, 50)                -- silent with a third argument: r:Set(5, 50, true)
+```
+
+### Number input
+
+```lua
+local n = page:NumberInput("Amount", 5, 0, 99, 1, function(v) end)
+n:Get() / n:Set(10)
+```
+
+The box has `-` and `+` buttons. Typed values are clamped to min and max.
+
+### Data table
+
+```lua
+local t = page:DataTable({ "Item", "Rarity", "Amount" }, {
+	{ "Sword", "Rare", 3 },
+	{ "Potion", "Common", 12 },
+}, {
+	{ Text = "Use", Callback = function(row, index) end },
+	{ Text = "Drop", Danger = true, Callback = function(row, index) end },
+})
+t:SetRows({ ... })          -- replace the rows
+```
+
+The first column is the title. The other columns show as a detail line. Each action is a button on the right of the row.
+
+## Config and loadouts
+
+Give any element a `Flag` name and its value is saved and loaded with the config:
+
+```lua
+page:Toggle("Auto farm", false, function(on) end, { Flag = "autofarm" })
+page:Slider("Speed", 0, 100, 50, function(v) end, 1, { Flag = "speed" })
+```
+
+Every element that takes a value supports `Flag`: Toggle, Slider, Dropdown, RangeSlider, NumberInput, TextBox and Keybind. Give each flag a unique name.
+
+```lua
+local cfg = Lib:CreateConfig("MyScript")   -- folder name for the saved files
+cfg:Save("farm")                           -- returns true, "farm"
+cfg:Load("farm")                           -- applies values and runs their callbacks
+cfg:List()                                 -- names of saved configs
+cfg:Delete("farm")
+```
+
+In executors that have `writefile`, configs are saved as JSON files in the folder. Elsewhere they stay in memory for the session. Loading runs each element's callback, so your script can react to the new values.
+
+To let users manage loadouts in the UI, add a loadout manager. It has a picker, a name box, and Save, Load and Delete buttons:
+
+```lua
+page:LoadoutManager(cfg, { Title = "Loadout" })
+```
+
 ## Icons
 
 Wherever an icon is accepted you can pass:
@@ -199,6 +278,14 @@ To **see** what each icon looks like, browse the picture index: <https://github.
 | Misc | `star`, `heart`, `bell`, `bug`, `camera`, `calendar`, `clock`, `cloud`, `book`, `bookmark`, `bomb`, `bot` |
 
 ---
+
+## Built-in tabs
+
+Every window has a built-in Settings tab. You cannot remove them, and your own tabs always appear above them:
+
+- **Settings** is always the last tab. It has the toggle key, a notifications switch, a floating button switch, Close UI, and Unload script.
+
+The floating button is hidden while the window is open and shows again when it closes. The Settings tab can turn it off completely.
 
 ## Theme
 
