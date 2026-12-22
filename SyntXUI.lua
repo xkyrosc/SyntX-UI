@@ -7,20 +7,20 @@
 	local Lib = loadstring(readfile("SyntaxCorpsUI.lua"))()
 	local win = Lib:Window({ Title = "Syntax Corps", ToggleKey = Enum.KeyCode.RightShift })
 
-	local trading = win:Tab("Trading", "⇄")             -- glyph or "rbxassetid://..."
+	local trading = win:Tab("Trading", "trade")         -- built-in icon name, glyph, or "rbxassetid://..."
 	local partner = trading:SubTab("Partner", "☺")      -- sub-tab of a tab
 	local advanced = partner:SubTab("Advanced", "⚙")    -- sub-tab of a sub-tab (and so on)
 
 	partner:Section("Partner", "☺")
 	partner:Description("Sits at a trade table.")
 	partner:TextBox("Roblox username", "", function(text) end, { Icon = "@", SideIcon = "⇄", SideCallback = function(box) end })
-	partner:SplitButton("Spawn", function() end, "Despawn", function() end, "+")
+	partner:SplitButton("Spawn", function() end, "Despawn", function() end, "plus")
 	partner:Toggle("Join notification", true, function(on) end)
 	local limit = partner:Section("Trade limit", "◔", "0 / 5")   -- limit:SetBadge("1 / 5")
 	partner:Slider("Amount", 1, 10, 5, function(v) end)
 	partner:Dropdown("Sea", { "First", "Second", "Third" }, "Second", function(v) end)
 	partner:Keybind("Quick spawn", Enum.KeyCode.F, function(key) end, function() print("pressed") end)
-	partner:Button("Force reset", function() end, "↻")
+	partner:Button("Force reset", function() end, "reset")
 
 	win:SetStatus("Ready.")                    -- 2nd arg: color
 	win:Notify("Title", "Message", 4)          -- toast, 4th arg: color
@@ -49,26 +49,26 @@ local function tween(o, t, props, style, dir)
 end
 
 local THEME = {
-	bg          = Color3.fromRGB(8, 10, 15),
-	header      = Color3.fromRGB(11, 14, 21),
-	card        = Color3.fromRGB(15, 19, 28),
-	cardHover   = Color3.fromRGB(23, 29, 43),
-	cardDeep    = Color3.fromRGB(6, 8, 12),
-	stroke      = Color3.fromRGB(28, 35, 52),
-	strokeSoft  = Color3.fromRGB(44, 64, 108),
-	accent      = Color3.fromRGB(62, 132, 255),
-	accentDim   = Color3.fromRGB(36, 86, 178),
-	accentHover = Color3.fromRGB(98, 158, 255),
-	accentDown  = Color3.fromRGB(44, 102, 214),
-	onAccent    = Color3.fromRGB(245, 249, 255),
-	text        = Color3.fromRGB(232, 238, 250),
-	subtext     = Color3.fromRGB(140, 152, 176),
-	muted       = Color3.fromRGB(92, 102, 124),
+	bg          = Color3.fromRGB(7, 11, 21),
+	header      = Color3.fromRGB(9, 15, 29),
+	card        = Color3.fromRGB(12, 19, 36),
+	cardHover   = Color3.fromRGB(19, 30, 56),
+	cardDeep    = Color3.fromRGB(5, 8, 16),
+	stroke      = Color3.fromRGB(24, 38, 68),
+	strokeSoft  = Color3.fromRGB(40, 70, 130),
+	accent      = Color3.fromRGB(46, 122, 255),
+	accentDim   = Color3.fromRGB(30, 84, 180),
+	accentHover = Color3.fromRGB(86, 150, 255),
+	accentDown  = Color3.fromRGB(34, 96, 214),
+	onAccent    = Color3.fromRGB(255, 255, 255),
+	text        = Color3.fromRGB(230, 238, 252),
+	subtext     = Color3.fromRGB(130, 150, 186),
+	muted       = Color3.fromRGB(84, 100, 134),
 	danger      = Color3.fromRGB(224, 76, 96),
-	success     = Color3.fromRGB(96, 214, 140),
+	success     = Color3.fromRGB(70, 220, 170),
 	warn        = Color3.fromRGB(248, 190, 92),
-	openBg      = Color3.fromRGB(12, 16, 25),
-	openBgHover = Color3.fromRGB(21, 28, 44),
+	openBg      = Color3.fromRGB(10, 17, 33),
+	openBgHover = Color3.fromRGB(18, 30, 56),
 }
 
 local FONT = Enum.Font.GothamMedium
@@ -93,9 +93,143 @@ local screen = New("ScreenGui", guiParent, {
 	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 })
 
--- icon: glyph string, or "rbxassetid://..." for an image. returns (instance, colorPropertyName)
+------------------------------------------------------------------------
+-- vector icons: drawn in code (lines, circles, rounded rects, arcs on a 24x24
+-- grid), so no image uploads are needed. Use the names as icons:
+-- gift trade inventory fruit misc settings user chat reset plus check shuffle
+-- shapes: {"l", x1,y1, x2,y2, ...}  {"c", cx,cy,r}  {"r", x,y,w,h,radius}  {"a", cx,cy,rx,ry,deg0,deg1}
+------------------------------------------------------------------------
+local VECTOR_ICONS = {
+	gift = {
+		{ "r", 3, 9, 18, 4, 1 },
+		{ "l", 5, 13, 5, 20, 19, 20, 19, 13 },
+		{ "l", 12, 9, 12, 20 },
+		{ "l", 12, 9, 8.8, 9, 7.5, 7.5, 7.5, 5.8, 8.8, 4.6, 10.2, 4.6, 11.4, 6, 12, 9 },
+		{ "l", 12, 9, 15.2, 9, 16.5, 7.5, 16.5, 5.8, 15.2, 4.6, 13.8, 4.6, 12.6, 6, 12, 9 },
+	},
+	trade = {
+		{ "l", 4, 8, 19, 8 }, { "l", 15, 4, 19, 8, 15, 12 },
+		{ "l", 20, 16, 5, 16 }, { "l", 9, 12, 5, 16, 9, 20 },
+	},
+	inventory = {
+		{ "l", 4, 8, 12, 4, 20, 8, 20, 16, 12, 20, 4, 16, 4, 8 },
+		{ "l", 4, 8, 12, 12, 20, 8 }, { "l", 12, 12, 12, 20 },
+	},
+	fruit = {
+		{ "c", 12, 14, 6.5 }, { "l", 12, 7.5, 12, 5 },
+		{ "l", 12, 5.5, 13.5, 3.6, 16.5, 3.4, 16.2, 6.2, 13.8, 6.8, 12, 5.5 },
+	},
+	misc = {
+		{ "r", 4, 4, 6.5, 6.5, 1.5 }, { "r", 13.5, 4, 6.5, 6.5, 1.5 },
+		{ "r", 4, 13.5, 6.5, 6.5, 1.5 }, { "c", 16.75, 16.75, 3.25 },
+	},
+	settings = {
+		{ "l", 4, 7, 13, 7 }, { "l", 17, 7, 20, 7 }, { "c", 15, 7, 2 },
+		{ "l", 4, 17, 7, 17 }, { "l", 11, 17, 20, 17 }, { "c", 9, 17, 2 },
+	},
+	user = { { "c", 12, 8, 4 }, { "a", 12, 21, 8, 8, 180, 360 } },
+	chat = {
+		{ "l", 4, 5, 20, 5, 20, 16, 10, 16, 6, 20, 6, 16, 4, 16, 4, 5 },
+		{ "l", 8, 9.5, 16, 9.5 }, { "l", 8, 12.5, 13, 12.5 },
+	},
+	reset = { { "a", 12, 12, 8, 8, 0, 300 }, { "l", 11, 5.7, 16, 5.07, 14, 0.7 } },
+	plus = { { "l", 12, 5, 12, 19 }, { "l", 5, 12, 19, 12 } },
+	check = { { "l", 5, 12.5, 9.5, 17, 19, 7.5 } },
+	shuffle = {
+		{ "l", 4, 7, 8, 7, 16, 17, 20, 17 }, { "l", 17, 14, 20, 17, 17, 20 },
+		{ "l", 4, 17, 8, 17, 10.2, 14.6 }, { "l", 13.8, 9.4, 16, 7, 20, 7 },
+		{ "l", 17, 4, 20, 7, 17, 10 },
+	},
+}
+
+-- returns a Frame; its BackgroundColor3 is the icon color (tweening it recolors the icon)
+local function drawVector(parent, shapes, size, color)
+	local u = size / 24
+	local w = math.max(1.5, 2 * u)
+	local root = New("Frame", parent, {
+		Size = UDim2.fromOffset(size, size),
+		BackgroundTransparency = 1,
+		BackgroundColor3 = color,
+		BorderSizePixel = 0,
+	})
+	local fills, strokes = {}, {}
+
+	local function seg(x1, y1, x2, y2)
+		local dx, dy = (x2 - x1) * u, (y2 - y1) * u
+		local len = math.sqrt(dx * dx + dy * dy)
+		local f = New("Frame", root, {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromOffset((x1 + x2) / 2 * u, (y1 + y2) / 2 * u),
+			Size = UDim2.fromOffset(len + w, w),
+			Rotation = math.deg(math.atan2(dy, dx)),
+			BackgroundColor3 = color,
+			BorderSizePixel = 0,
+		})
+		New("UICorner", f, { CornerRadius = UDim.new(1, 0) })
+		fills[#fills + 1] = f
+	end
+	local function outline(f)
+		strokes[#strokes + 1] = New("UIStroke", f, {
+			Color = color, Thickness = w, ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+		})
+	end
+
+	for _, sh in ipairs(shapes) do
+		local tag = sh[1]
+		if tag == "l" then
+			for i = 2, #sh - 3, 2 do seg(sh[i], sh[i + 1], sh[i + 2], sh[i + 3]) end
+		elseif tag == "c" then
+			local d = math.max(2 * sh[4] * u - w, 1)
+			local f = New("Frame", root, {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromOffset(sh[2] * u, sh[3] * u),
+				Size = UDim2.fromOffset(d, d),
+				BackgroundTransparency = 1, BorderSizePixel = 0,
+			})
+			New("UICorner", f, { CornerRadius = UDim.new(1, 0) })
+			outline(f)
+		elseif tag == "r" then
+			local f = New("Frame", root, {
+				Position = UDim2.fromOffset(sh[2] * u + w / 2, sh[3] * u + w / 2),
+				Size = UDim2.fromOffset(math.max(sh[4] * u - w, 1), math.max(sh[5] * u - w, 1)),
+				BackgroundTransparency = 1, BorderSizePixel = 0,
+			})
+			New("UICorner", f, { CornerRadius = UDim.new(0, math.max(sh[6] * u, 0)) })
+			outline(f)
+		elseif tag == "a" then
+			local cx, cy, rx, ry, a0, a1 = sh[2], sh[3], sh[4], sh[5], sh[6], sh[7]
+			local n = math.max(8, math.floor(math.abs(a1 - a0) / 18))
+			local px, py
+			for i = 0, n do
+				local a = math.rad(a0 + (a1 - a0) * i / n)
+				local x, y = cx + rx * math.cos(a), cy + ry * math.sin(a)
+				if px then seg(px, py, x, y) end
+				px, py = x, y
+			end
+		end
+	end
+
+	root:GetPropertyChangedSignal("BackgroundColor3"):Connect(function()
+		local c = root.BackgroundColor3
+		for _, f in ipairs(fills) do f.BackgroundColor3 = c end
+		for _, st in ipairs(strokes) do st.Color = c end
+	end)
+	return root
+end
+
+-- Name -> asset id. Fill it with Library:SetIcons({ gift = "rbxassetid://123", ... })
+-- then use the names as icons: win:Tab("Gifting", "gift")
+local ICONS = {}
+
+-- icon: icon name, glyph string, or "rbxassetid://..." for an image. returns (instance, colorPropertyName)
 local function makeIcon(parent, icon, size, color, props)
 	icon = icon or ""
+	icon = ICONS[icon] or icon
+	if VECTOR_ICONS[icon] then
+		local v = drawVector(parent, VECTOR_ICONS[icon], size, color)
+		for k, val in next, props or {} do v[k] = val end
+		return v, "BackgroundColor3"
+	end
 	local inst, prop
 	if icon:find("rbxassetid") or icon:find("^http") then
 		inst = New("ImageLabel", parent, {
@@ -159,7 +293,7 @@ local function card(scroll, height)
 		BorderSizePixel = 0,
 		LayoutOrder = nextOrder(scroll),
 	})
-	New("UICorner", f, { CornerRadius = UDim.new(0, 10) })
+	New("UICorner", f, { CornerRadius = UDim.new(0, 7) })
 	local s = New("UIStroke", f, {
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 		Color = THEME.stroke, Thickness = 1,
@@ -377,7 +511,7 @@ local function addElements(obj, getScroll, window)
 			AnchorPoint = Vector2.new(1, 0.5),
 			Position = UDim2.new(1, -12, 0.5, 0),
 			BackgroundTransparency = 1,
-			Text = "›", Font = FONT_BOLD, TextSize = 20,
+			Text = "→", Font = FONT_BOLD, TextSize = 15,
 			TextColor3 = THEME.subtext,
 		})
 		cardHover(btn, f, stroke)
@@ -404,11 +538,17 @@ local function addElements(obj, getScroll, window)
 				BackgroundColor3 = primary and THEME.accent or THEME.card,
 				BorderSizePixel = 0,
 			})
-			New("UICorner", f, { CornerRadius = UDim.new(0, 10) })
+			New("UICorner", f, { CornerRadius = UDim.new(0, 7) })
 			local stroke = New("UIStroke", f, {
 				ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 				Color = primary and THEME.accent or THEME.stroke, Thickness = 1,
 			})
+			if primary then
+				New("UIGradient", f, {
+					Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(150, 178, 255)),
+					Rotation = 20,
+				})
+			end
 			local textColor = primary and THEME.onAccent or THEME.text
 			local subColor = primary and THEME.onAccent or THEME.subtext
 			local x = 16
@@ -429,7 +569,7 @@ local function addElements(obj, getScroll, window)
 				AnchorPoint = Vector2.new(1, 0.5),
 				Position = UDim2.new(1, -12, 0.5, 0),
 				BackgroundTransparency = 1,
-				Text = "›", Font = FONT_BOLD, TextSize = 20,
+				Text = "→", Font = FONT_BOLD, TextSize = 15,
 				TextColor3 = subColor,
 			})
 			local btn = New("TextButton", f, {
@@ -468,21 +608,22 @@ local function addElements(obj, getScroll, window)
 			TextXAlignment = Enum.TextXAlignment.Left,
 		})
 		local track = New("Frame", f, {
-			Size = UDim2.fromOffset(46, 26),
+			Size = UDim2.fromOffset(42, 22),
 			AnchorPoint = Vector2.new(1, 0.5),
 			Position = UDim2.new(1, -14, 0.5, 0),
 			BackgroundColor3 = THEME.stroke,
 			BorderSizePixel = 0,
 		})
-		New("UICorner", track, { CornerRadius = UDim.new(1, 0) })
+		New("UICorner", track, { CornerRadius = UDim.new(0, 6) })
+		New("UIGradient", track, { Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(170, 195, 255)), Rotation = 90 })
 		local knob = New("Frame", track, {
-			Size = UDim2.fromOffset(20, 20),
+			Size = UDim2.fromOffset(16, 16),
 			AnchorPoint = Vector2.new(0, 0.5),
 			Position = UDim2.new(0, 3, 0.5, 0),
 			BackgroundColor3 = THEME.subtext,
 			BorderSizePixel = 0,
 		})
-		New("UICorner", knob, { CornerRadius = UDim.new(1, 0) })
+		New("UICorner", knob, { CornerRadius = UDim.new(0, 4) })
 		local btn = New("TextButton", f, {
 			Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
 			Text = "", AutoButtonColor = false, ZIndex = 3,
@@ -491,7 +632,7 @@ local function addElements(obj, getScroll, window)
 			local t = animate and 0.16 or 0
 			tween(track, t, { BackgroundColor3 = state and THEME.accent or THEME.stroke })
 			tween(knob, t, {
-				Position = state and UDim2.new(1, -23, 0.5, 0) or UDim2.new(0, 3, 0.5, 0),
+				Position = state and UDim2.new(1, -19, 0.5, 0) or UDim2.new(0, 3, 0.5, 0),
 				BackgroundColor3 = state and THEME.onAccent or THEME.subtext,
 			})
 		end
@@ -527,7 +668,7 @@ local function addElements(obj, getScroll, window)
 			BackgroundColor3 = THEME.card,
 			BorderSizePixel = 0,
 		})
-		New("UICorner", f, { CornerRadius = UDim.new(0, 10) })
+		New("UICorner", f, { CornerRadius = UDim.new(0, 7) })
 		local stroke = New("UIStroke", f, {
 			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 			Color = THEME.stroke, Thickness = 1,
@@ -564,7 +705,7 @@ local function addElements(obj, getScroll, window)
 				AutoButtonColor = false,
 				Text = "",
 			})
-			New("UICorner", side, { CornerRadius = UDim.new(0, 10) })
+			New("UICorner", side, { CornerRadius = UDim.new(0, 7) })
 			local sstroke = New("UIStroke", side, {
 				ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 				Color = THEME.stroke, Thickness = 1,
@@ -829,8 +970,8 @@ local function buildPage(parent, window, depth)
 		for _, o in ipairs(subs) do
 			local on = o == s
 			if on then o:_show(animate) else o:_hide() end
-			tween(o._bg, 0.15, { BackgroundTransparency = on and 0 or 1 })
-			tween(o._stroke, 0.15, { Transparency = on and 0 or 1 })
+			tween(o._bg, 0.15, { BackgroundTransparency = on and 0.84 or 1 })
+			tween(o._stroke, 0.15, { Transparency = on and 0.4 or 1 })
 			tween(o._label, 0.15, { TextColor3 = on and THEME.text or THEME.subtext })
 			tween(o._icon, 0.15, { [o._iconProp] = on and THEME.accent or THEME.subtext })
 		end
@@ -851,7 +992,7 @@ local function buildPage(parent, window, depth)
 				BackgroundColor3 = depth == 0 and THEME.card or THEME.cardDeep,
 				BorderSizePixel = 0,
 			})
-			New("UICorner", bar, { CornerRadius = UDim.new(0, 11) })
+			New("UICorner", bar, { CornerRadius = UDim.new(0, 8) })
 			New("UIStroke", bar, { Color = THEME.stroke, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
 			New("UIPadding", bar, {
 				PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 4),
@@ -866,14 +1007,14 @@ local function buildPage(parent, window, depth)
 
 		local sub = buildPage(area, window, depth + 1)
 		local btn = New("TextButton", bar, {
-			BackgroundColor3 = THEME.cardHover,
+			BackgroundColor3 = THEME.accent,
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0, AutoButtonColor = false, Text = "",
 		})
-		New("UICorner", btn, { CornerRadius = UDim.new(0, 8) })
+		New("UICorner", btn, { CornerRadius = UDim.new(0, 6) })
 		local stroke = New("UIStroke", btn, {
 			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-			Color = THEME.strokeSoft, Thickness = 1, Transparency = 1,
+			Color = THEME.accentDim, Thickness = 1, Transparency = 1,
 		})
 		local inner = New("Frame", btn, {
 			AutomaticSize = Enum.AutomaticSize.X,
@@ -917,7 +1058,7 @@ local function buildPage(parent, window, depth)
 		if #subs == 1 then
 			-- first sub-tab is selected by default; it only becomes visible when this page is shown
 			activeSub = sub
-			tween(btn, 0, { BackgroundTransparency = 0 })
+			tween(btn, 0, { BackgroundTransparency = 0.84 })
 			tween(stroke, 0, { Transparency = 0 })
 			tween(label, 0, { TextColor3 = THEME.text })
 			tween(ic, 0, { [prop] = THEME.accent })
@@ -953,7 +1094,7 @@ function Library:Window(title, subtitle)
 		ZIndex = 10,
 		Active = true,
 	})
-	New("UICorner", main, { CornerRadius = UDim.new(0, 14) })
+	New("UICorner", main, { CornerRadius = UDim.new(0, 12) })
 
 	-- Scales the whole window down on small screens (phones) so it looks the same
 	-- as on PC, just smaller. On big screens the scale stays at 1.
@@ -1211,46 +1352,40 @@ function Library:Window(title, subtitle)
 	})
 
 	local statusPill = New("Frame", content, {
-		Size = UDim2.new(1, -10, 0, 30),
-		BackgroundColor3 = THEME.card,
+		Size = UDim2.new(1, -10, 0, 28),
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 0, 1, 0),
+		BackgroundColor3 = THEME.cardDeep,
 		BorderSizePixel = 0,
 	})
-	New("UICorner", statusPill, { CornerRadius = UDim.new(0, 9) })
+	New("UICorner", statusPill, { CornerRadius = UDim.new(0, 6) })
 	New("UIStroke", statusPill, { Color = THEME.stroke, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
-	local statusRing = New("Frame", statusPill, {
-		Size = UDim2.fromOffset(14, 14),
+	local statusDot = New("Frame", statusPill, {
+		Size = UDim2.fromOffset(8, 8),
 		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 10, 0.5, 0),
-		BackgroundTransparency = 1,
+		Position = UDim2.new(0, 12, 0.5, 0),
+		BackgroundColor3 = THEME.success,
+		BorderSizePixel = 0,
 	})
-	New("UICorner", statusRing, { CornerRadius = UDim.new(1, 0) })
-	local statusRingStroke = New("UIStroke", statusRing, { Color = THEME.success, Thickness = 1.4 })
-	local statusCheck = New("TextLabel", statusRing, {
-		Size = UDim2.fromScale(1, 1),
-		BackgroundTransparency = 1,
-		Text = "✓", Font = FONT_BOLD, TextSize = 9,
-		TextColor3 = THEME.success,
-	})
+	New("UICorner", statusDot, { CornerRadius = UDim.new(1, 0) })
 	local statusText = New("TextLabel", statusPill, {
-		Size = UDim2.new(1, -40, 1, 0),
-		Position = UDim2.fromOffset(32, 0),
+		Size = UDim2.new(1, -36, 1, 0),
+		Position = UDim2.fromOffset(28, 0),
 		BackgroundTransparency = 1,
 		Text = "Ready.", Font = FONT, TextSize = 12,
-		TextColor3 = THEME.success,
+		TextColor3 = THEME.subtext,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 	})
 	function window:SetStatus(text, color)
 		color = color or THEME.success
 		statusText.Text = tostring(text)
-		tween(statusText, 0.15, { TextColor3 = color })
-		tween(statusCheck, 0.15, { TextColor3 = color })
-		tween(statusRingStroke, 0.15, { Color = color })
-		statusCheck.Text = (color == THEME.danger or color == THEME.warn) and "!" or "✓"
+		tween(statusDot, 0.15, { BackgroundColor3 = color })
+		tween(statusText, 0.15, { TextColor3 = (color == THEME.success) and THEME.subtext or color })
 	end
 
 	local pages = New("Frame", content, {
-		Position = UDim2.fromOffset(0, 38),
+		Position = UDim2.fromOffset(0, 0),
 		Size = UDim2.new(1, 0, 1, -38),
 		BackgroundTransparency = 1,
 	})
@@ -1296,7 +1431,7 @@ function Library:Window(title, subtitle)
 			GroupTransparency = 1,
 			LayoutOrder = toastId,
 		})
-		New("UICorner", t, { CornerRadius = UDim.new(0, 10) })
+		New("UICorner", t, { CornerRadius = UDim.new(0, 7) })
 		New("UIStroke", t, { Color = THEME.stroke, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
 		New("Frame", t, {
 			Size = UDim2.new(0, 3, 1, -16),
@@ -1336,8 +1471,8 @@ function Library:Window(title, subtitle)
 		for _, t in ipairs(tabs) do
 			local on = t == tab
 			if on then t:_show(animate) else t:_hide() end
-			tween(t._btn, 0.15, { BackgroundTransparency = on and 0 or 1 })
-			tween(t._stroke, 0.15, { Transparency = on and 0 or 1 })
+			tween(t._btn, 0.15, { BackgroundTransparency = on and 0.86 or 1 })
+			tween(t._stroke, 0.15, { Transparency = on and 0.55 or 1 })
 			tween(t._bar, 0.15, { BackgroundTransparency = on and 0 or 1 })
 			tween(t._label, 0.15, { TextColor3 = on and THEME.text or THEME.subtext })
 			tween(t._icon, 0.15, { [t._iconProp] = on and THEME.accent or THEME.subtext })
@@ -1348,17 +1483,17 @@ function Library:Window(title, subtitle)
 		local tab = buildPage(pages, window, 0)
 		local btn = New("TextButton", tabList, {
 			Size = UDim2.new(1, -4, 0, 42),
-			BackgroundColor3 = THEME.card,
+			BackgroundColor3 = THEME.accent,
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
 			AutoButtonColor = false,
 			Text = "",
 			LayoutOrder = #tabs + 1,
 		})
-		New("UICorner", btn, { CornerRadius = UDim.new(0, 10) })
+		New("UICorner", btn, { CornerRadius = UDim.new(0, 7) })
 		local stroke = New("UIStroke", btn, {
 			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-			Color = THEME.stroke, Thickness = 1, Transparency = 1,
+			Color = THEME.accentDim, Thickness = 1, Transparency = 1,
 		})
 		local bar = New("Frame", btn, {
 			Size = UDim2.fromOffset(3, 20),
@@ -1392,6 +1527,10 @@ function Library:Window(title, subtitle)
 
 	window:SetStatus("Ready.")
 	return window
+end
+
+function Library:SetIcons(t)
+	for k, v in next, t do ICONS[k] = v end
 end
 
 -- Optional: Library:SetTheme({ accent = Color3.fromRGB(...), ... }) BEFORE creating the window.
