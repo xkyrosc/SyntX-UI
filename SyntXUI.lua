@@ -49,22 +49,26 @@ local function tween(o, t, props, style, dir)
 end
 
 local THEME = {
-	bg         = Color3.fromRGB(19, 15, 21),
-	header     = Color3.fromRGB(23, 18, 25),
-	card       = Color3.fromRGB(28, 23, 31),
-	cardHover  = Color3.fromRGB(38, 31, 42),
-	cardDeep   = Color3.fromRGB(22, 18, 24),
-	stroke     = Color3.fromRGB(46, 40, 50),
-	strokeSoft = Color3.fromRGB(66, 58, 71),
-	accent     = Color3.fromRGB(234, 200, 246),
-	accentDim  = Color3.fromRGB(170, 140, 186),
-	onAccent   = Color3.fromRGB(34, 22, 42),
-	text       = Color3.fromRGB(240, 234, 242),
-	subtext    = Color3.fromRGB(156, 148, 160),
-	muted      = Color3.fromRGB(110, 102, 114),
-	danger     = Color3.fromRGB(228, 84, 104),
-	success    = Color3.fromRGB(110, 214, 150),
-	warn       = Color3.fromRGB(248, 190, 92),
+	bg          = Color3.fromRGB(16, 17, 24),
+	header      = Color3.fromRGB(20, 21, 32),
+	card        = Color3.fromRGB(25, 26, 39),
+	cardHover   = Color3.fromRGB(36, 38, 56),
+	cardDeep    = Color3.fromRGB(13, 14, 20),
+	stroke      = Color3.fromRGB(40, 42, 58),
+	strokeSoft  = Color3.fromRGB(68, 66, 112),
+	accent      = Color3.fromRGB(134, 112, 238),
+	accentDim   = Color3.fromRGB(92, 78, 180),
+	accentHover = Color3.fromRGB(156, 136, 248),
+	accentDown  = Color3.fromRGB(108, 90, 206),
+	onAccent    = Color3.fromRGB(246, 244, 255),
+	text        = Color3.fromRGB(236, 238, 248),
+	subtext     = Color3.fromRGB(146, 152, 178),
+	muted       = Color3.fromRGB(98, 102, 124),
+	danger      = Color3.fromRGB(212, 68, 88),
+	success     = Color3.fromRGB(96, 214, 140),
+	warn        = Color3.fromRGB(248, 190, 92),
+	openBg      = Color3.fromRGB(26, 27, 42),
+	openBgHover = Color3.fromRGB(38, 40, 62),
 }
 
 local FONT = Enum.Font.GothamMedium
@@ -203,31 +207,40 @@ end
 ------------------------------------------------------------------------
 -- open button
 ------------------------------------------------------------------------
+local ICON_ID = "rbxassetid://94579858573587" -- Syntax Corps icon
+
 local openButton = New("TextButton", screen, {
 	Name = "OpenButton",
 	Size = UDim2.fromOffset(44, 44),
 	Position = UDim2.fromOffset(14, 74),
-	BackgroundColor3 = Color3.fromRGB(40, 28, 46),
-	BackgroundTransparency = 0.05,
+	BackgroundColor3 = THEME.openBg,
+	BackgroundTransparency = 0.1,
 	AutoButtonColor = false,
-	Text = "</>",
-	Font = FONT_BOLD,
-	TextSize = 13,
-	TextColor3 = THEME.text,
+	Text = "",
 	ZIndex = 100,
 })
 New("UICorner", openButton, { CornerRadius = UDim.new(1, 0) })
 local openStroke = New("UIStroke", openButton, {
 	ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-	Color = THEME.accentDim, Thickness = 1.4, Transparency = 0.2,
+	Color = THEME.accentDim, Thickness = 1.6, Transparency = 0.1,
+})
+local openIcon = New("ImageLabel", openButton, {
+	Size = UDim2.fromScale(0.64, 0.64),
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.5),
+	BackgroundTransparency = 1,
+	Image = ICON_ID,
+	ScaleType = Enum.ScaleType.Fit,
+	ZIndex = 101,
+	Active = false,
 })
 openButton.MouseEnter:Connect(function()
-	tween(openButton, 0.15, { Size = UDim2.fromOffset(48, 48), BackgroundColor3 = Color3.fromRGB(54, 38, 62) })
+	tween(openButton, 0.15, { Size = UDim2.fromOffset(48, 48), BackgroundColor3 = THEME.openBgHover })
 	tween(openStroke, 0.15, { Color = THEME.accent, Transparency = 0 })
 end)
 openButton.MouseLeave:Connect(function()
-	tween(openButton, 0.15, { Size = UDim2.fromOffset(44, 44), BackgroundColor3 = Color3.fromRGB(40, 28, 46) })
-	tween(openStroke, 0.15, { Color = THEME.accentDim, Transparency = 0.2 })
+	tween(openButton, 0.15, { Size = UDim2.fromOffset(44, 44), BackgroundColor3 = THEME.openBg })
+	tween(openStroke, 0.15, { Color = THEME.accentDim, Transparency = 0.1 })
 end)
 
 ------------------------------------------------------------------------
@@ -424,8 +437,8 @@ local function addElements(obj, getScroll, window)
 				Text = "", AutoButtonColor = false, ZIndex = 3,
 			})
 			local base = primary and THEME.accent or THEME.card
-			local hover = primary and Color3.fromRGB(246, 222, 255) or THEME.cardHover
-			local down = primary and Color3.fromRGB(205, 168, 222) or THEME.stroke
+			local hover = primary and THEME.accentHover or THEME.cardHover
+			local down = primary and THEME.accentDown or THEME.stroke
 			btn.MouseEnter:Connect(function()
 				tween(f, 0.12, { BackgroundColor3 = hover })
 				if not primary then tween(stroke, 0.12, { Color = THEME.strokeSoft }) end
@@ -974,12 +987,14 @@ function Library:Window(title, subtitle)
 		BackgroundColor3 = THEME.stroke,
 		BorderSizePixel = 0,
 	})
-	New("TextLabel", header, {
-		Size = UDim2.fromOffset(34, 46),
-		Position = UDim2.fromOffset(16, 0),
+	local brandIcon = cfg.Icon or ICON_ID
+	openIcon.Image = brandIcon
+	New("ImageLabel", header, {
+		Size = UDim2.fromOffset(26, 26),
+		Position = UDim2.fromOffset(16, 10),
 		BackgroundTransparency = 1,
-		Text = "</>", Font = FONT_BOLD, TextSize = 14,
-		TextColor3 = THEME.accent,
+		Image = brandIcon,
+		ScaleType = Enum.ScaleType.Fit,
 	})
 	New("TextLabel", header, {
 		Size = UDim2.new(1, -180, 1, 0),
@@ -1377,6 +1392,13 @@ function Library:Window(title, subtitle)
 
 	window:SetStatus("Ready.")
 	return window
+end
+
+-- Optional: Library:SetTheme({ accent = Color3.fromRGB(...), ... }) BEFORE creating the window.
+function Library:SetTheme(t)
+	for k, v in next, t do THEME[k] = v end
+	openButton.BackgroundColor3 = THEME.openBg
+	openStroke.Color = THEME.accentDim
 end
 
 pcall(function() getgenv().SyntaxCorpsUI = Library end)
