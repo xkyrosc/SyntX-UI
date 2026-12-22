@@ -931,7 +931,8 @@ function Library:Window(title, subtitle)
 	local main = New("CanvasGroup", screen, {
 		Name = "Window",
 		Size = UDim2.fromOffset(cfg.Width or 760, cfg.Height or 470),
-		Position = UDim2.fromOffset(90, 80),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
 		BackgroundColor3 = THEME.bg,
 		BorderSizePixel = 0,
 		GroupTransparency = 1,
@@ -940,6 +941,21 @@ function Library:Window(title, subtitle)
 		Active = true,
 	})
 	New("UICorner", main, { CornerRadius = UDim.new(0, 14) })
+
+	-- Scales the whole window down on small screens (phones) so it looks the same
+	-- as on PC, just smaller. On big screens the scale stays at 1.
+	local scaleObj = New("UIScale", main, { Scale = 1 })
+	local function updateScale()
+		local cam = workspace.CurrentCamera
+		if not cam then return end
+		local vp = cam.ViewportSize
+		local s = math.min((vp.X - 24) / main.Size.X.Offset, (vp.Y - 24) / main.Size.Y.Offset, 1)
+		scaleObj.Scale = math.clamp(s, 0.45, 1)
+	end
+	updateScale()
+	pcall(function()
+		workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(updateScale)
+	end)
 	New("UIStroke", main, {
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 		Color = THEME.stroke, Thickness = 1.2,
@@ -1008,6 +1024,7 @@ function Library:Window(title, subtitle)
 		seq += 1
 		local mine = seq
 		isOpen = show
+		openButton.Visible = not show
 		if show then
 			main.Visible = true
 			main.Position = UDim2.new(restPos.X.Scale, restPos.X.Offset - 18, restPos.Y.Scale, restPos.Y.Offset)
@@ -1097,10 +1114,12 @@ function Library:Window(title, subtitle)
 	grip.MouseEnter:Connect(function() for _, l in ipairs(gripLines) do tween(l, 0.12, { BackgroundColor3 = THEME.accent }) end end)
 	grip.MouseLeave:Connect(function() for _, l in ipairs(gripLines) do tween(l, 0.12, { BackgroundColor3 = THEME.muted }) end end)
 	do
-		local resizing, rInput, rStart, rSize = false
+		local resizing, rInput, rStart, rSize, rPos = false
 		grip.InputBegan:Connect(function(input)
-			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-				resizing, rInput, rStart, rSize = true, input, input.Position, main.AbsoluteSize
+			if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+				resizing, rInput, rStart = true, input, input.Position
+				rSize = Vector2.new(main.Size.X.Offset, main.Size.Y.Offset)
+				rPos = main.Position
 				input.Changed:Connect(function()
 					if input.UserInputState == Enum.UserInputState.End then resizing = false end
 				end)
@@ -1113,12 +1132,16 @@ function Library:Window(title, subtitle)
 			elseif input.UserInputType ~= Enum.UserInputType.MouseMovement then
 				return
 			end
-			local d = input.Position - rStart
+			local sc = scaleObj.Scale
+			local d = (input.Position - rStart) / sc
 			local cam = workspace.CurrentCamera
 			local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
-			main.Size = UDim2.fromOffset(
-				math.clamp(rSize.X + d.X, 540, math.max(540, vp.X - 20)),
-				math.clamp(rSize.Y + d.Y, 360, math.max(360, vp.Y - 20)))
+			local w = math.clamp(rSize.X + d.X, 540, math.max(540, (vp.X - 20) / sc))
+			local h = math.clamp(rSize.Y + d.Y, 360, math.max(360, (vp.Y - 20) / sc))
+			main.Size = UDim2.fromOffset(w, h)
+			-- window is center-anchored, so shift it to keep the top-left corner in place
+			main.Position = UDim2.new(rPos.X.Scale, rPos.X.Offset + (w - rSize.X) * sc / 2,
+				rPos.Y.Scale, rPos.Y.Offset + (h - rSize.Y) * sc / 2)
 		end)
 	end
 
