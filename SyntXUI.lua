@@ -96,8 +96,7 @@ local screen = New("ScreenGui", guiParent, {
 ------------------------------------------------------------------------
 -- vector icons: drawn in code (lines, circles, rounded rects, arcs on a 24x24
 -- grid), so no image uploads are needed. Use the names as icons:
--- Use any name from Library:ListIcons() as an icon, e.g. win:Tab("Trading", "trade"),
--- partner:Toggle("Notify", true, fn, { Icon = "bell" }). Add your own: Library:AddIcon("name", shapes)
+-- gift trade inventory fruit misc settings user chat reset plus check shuffle
 -- shapes: {"l", x1,y1, x2,y2, ...}  {"c", cx,cy,r}  {"r", x,y,w,h,radius}  {"a", cx,cy,rx,ry,deg0,deg1}
 ------------------------------------------------------------------------
 local VECTOR_ICONS = {
@@ -142,131 +141,6 @@ local VECTOR_ICONS = {
 		{ "l", 17, 4, 20, 7, 17, 10 },
 	},
 }
-
--- Lucide-style icon set (same names as Lucide / Rayfield where possible), drawn with the shapes above.
-local MORE_ICONS = {
-	home = { { "l", 3, 11, 12, 3, 21, 11 }, { "l", 5, 9.5, 5, 20, 19, 20, 19, 9.5 }, { "l", 10, 20, 10, 14, 14, 14, 14, 20 } },
-	search = { { "c", 11, 11, 7 }, { "l", 16, 16, 21, 21 } },
-	bell = { { "l", 6, 16, 6, 11, 8.5, 6, 12, 4, 15.5, 6, 18, 11, 18, 16, 20, 18, 4, 18, 6, 16 }, { "a", 12, 19, 2, 1.5, 0, 180 } },
-	info = { { "c", 12, 12, 9 }, { "l", 12, 11, 12, 17 }, { "c", 12, 7.5, 0.6 } },
-	alert = { { "l", 12, 3, 22, 20, 2, 20, 12, 3 }, { "l", 12, 9.5, 12, 14 }, { "c", 12, 17.2, 0.6 } },
-	key = { { "c", 7.5, 15.5, 4.5 }, { "l", 10.5, 12.5, 21, 2 }, { "l", 17, 6, 20, 9 }, { "l", 14.5, 8.5, 16.5, 10.5 } },
-	lock = { { "r", 5, 11, 14, 10, 2 }, { "l", 8, 11, 8, 7 }, { "a", 12, 7, 4, 4, 180, 360 }, { "l", 16, 7, 16, 11 } },
-	unlock = { { "r", 5, 11, 14, 10, 2 }, { "l", 8, 11, 8, 5 }, { "a", 12, 5, 4, 4, 180, 360 }, { "l", 16, 5, 16, 11 } },
-	eye = { { "a", 12, 12, 10, 7, 180, 360 }, { "a", 12, 12, 10, 7, 0, 180 }, { "c", 12, 12, 3 } },
-	["eye-off"] = { { "a", 12, 12, 10, 7, 180, 360 }, { "a", 12, 12, 10, 7, 0, 180 }, { "c", 12, 12, 3 }, { "l", 3, 3, 21, 21 } },
-	map = { { "l", 9, 4, 3, 6, 3, 20, 9, 18, 15, 20, 21, 18, 21, 4, 15, 6, 9, 4 }, { "l", 9, 4, 9, 18 }, { "l", 15, 6, 15, 20 } },
-	globe = { { "c", 12, 12, 9 }, { "a", 12, 12, 4, 9, 0, 360 }, { "l", 3, 12, 21, 12 } },
-	zap = { { "l", 13, 2, 4, 14, 12, 14, 11, 22, 20, 10, 12, 10, 13, 2 } },
-	flame = { { "l", 12, 22, 7, 17, 5, 12, 8, 8, 9, 12, 12, 3, 15, 10, 17, 8, 19, 13, 17, 19, 12, 22 } },
-	gem = { { "l", 6, 3, 18, 3, 22, 9, 12, 21, 2, 9, 6, 3 }, { "l", 2, 9, 22, 9 }, { "l", 9, 3, 7, 9, 12, 21, 17, 9, 15, 3 } },
-	crown = { { "l", 3, 18, 3, 8, 8, 12, 12, 5, 16, 12, 21, 8, 21, 18, 3, 18 }, { "l", 3, 21, 21, 21 } },
-	trophy = {
-		{ "l", 7, 4, 17, 4, 17, 10, 15, 14, 9, 14, 7, 10, 7, 4 }, { "l", 7, 6, 4, 6, 4, 8, 7, 11 },
-		{ "l", 17, 6, 20, 6, 20, 8, 17, 11 }, { "l", 12, 14, 12, 18 }, { "l", 9, 18, 15, 18 }, { "l", 8, 21, 16, 21 },
-	},
-	target = { { "c", 12, 12, 9 }, { "c", 12, 12, 5 }, { "c", 12, 12, 1 } },
-	crosshair = { { "c", 12, 12, 8 }, { "l", 12, 2, 12, 6 }, { "l", 12, 18, 12, 22 }, { "l", 2, 12, 6, 12 }, { "l", 18, 12, 22, 12 } },
-	rocket = { { "l", 12, 2, 17, 8, 14, 14, 10, 14, 7, 8, 12, 2 }, { "c", 12, 8, 1.5 }, { "l", 10, 14, 8, 17, 10, 20 }, { "l", 14, 14, 16, 17, 14, 20 } },
-	play = { { "l", 7, 4, 19, 12, 7, 20, 7, 4 } },
-	pause = { { "l", 8, 5, 8, 19 }, { "l", 16, 5, 16, 19 } },
-	square = { { "r", 4, 4, 16, 16, 2 } },
-	refresh = { { "a", 12, 12, 8, 8, -80, 260 }, { "l", 20, 3, 20, 8, 15, 8 } },
-	download = { { "l", 12, 3, 12, 15 }, { "l", 7, 10, 12, 15, 17, 10 }, { "l", 4, 17, 4, 21, 20, 21, 20, 17 } },
-	upload = { { "l", 12, 15, 12, 3 }, { "l", 7, 8, 12, 3, 17, 8 }, { "l", 4, 17, 4, 21, 20, 21, 20, 17 } },
-	copy = { { "r", 9, 9, 12, 12, 2 }, { "l", 15, 9, 15, 6, 6, 6, 6, 15, 9, 15 } },
-	trash = { { "l", 4, 7, 20, 7 }, { "l", 9, 7, 9, 4, 15, 4, 15, 7 }, { "l", 6, 7, 7, 21, 17, 21, 18, 7 }, { "l", 10, 11, 10, 17 }, { "l", 14, 11, 14, 17 } },
-	edit = { { "l", 15, 5, 19, 9, 8, 20, 4, 20, 4, 16, 15, 5 }, { "l", 13, 7, 17, 11 } },
-	save = { { "l", 4, 3, 16, 3, 20, 7, 20, 21, 4, 21, 4, 3 }, { "l", 8, 21, 8, 14, 16, 14, 16, 21 }, { "l", 8, 3, 8, 8, 15, 8 } },
-	folder = { { "l", 3, 6, 9, 6, 11, 8, 21, 8, 21, 19, 3, 19, 3, 6 } },
-	file = { { "l", 6, 3, 14, 3, 19, 8, 19, 21, 6, 21, 6, 3 }, { "l", 14, 3, 14, 8, 19, 8 } },
-	terminal = { { "r", 3, 4, 18, 16, 2 }, { "l", 7, 9, 10, 12, 7, 15 }, { "l", 13, 15, 17, 15 } },
-	code = { { "l", 8, 7, 3, 12, 8, 17 }, { "l", 16, 7, 21, 12, 16, 17 }, { "l", 14, 4, 10, 20 } },
-	bug = { { "c", 12, 14, 5 }, { "c", 12, 6, 2.5 }, { "l", 7, 11, 3, 9 }, { "l", 17, 11, 21, 9 }, { "l", 7, 16, 3, 18 }, { "l", 17, 16, 21, 18 } },
-	wrench = { { "l", 2, 21, 11, 12 }, { "c", 15, 9, 5 }, { "c", 16, 8, 1.5 } },
-	list = { { "l", 9, 6, 21, 6 }, { "l", 9, 12, 21, 12 }, { "l", 9, 18, 21, 18 }, { "c", 4.5, 6, 1 }, { "c", 4.5, 12, 1 }, { "c", 4.5, 18, 1 } },
-	menu = { { "l", 3, 6, 21, 6 }, { "l", 3, 12, 15, 12 }, { "l", 3, 18, 18, 18 } },
-	calendar = { { "r", 3, 5, 18, 16, 2 }, { "l", 3, 10, 21, 10 }, { "l", 8, 3, 8, 7 }, { "l", 16, 3, 16, 7 } },
-	clock = { { "c", 12, 12, 9 }, { "l", 12, 7, 12, 12, 16, 14 } },
-	hourglass = { { "l", 6, 3, 18, 3 }, { "l", 6, 21, 18, 21 }, { "l", 7, 3, 7, 7, 12, 12, 7, 17, 7, 21 }, { "l", 17, 3, 17, 7, 12, 12, 17, 17, 17, 21 } },
-	power = { { "a", 12, 12, 9, 9, -60, 240 }, { "l", 12, 2, 12, 12 } },
-	wifi = { { "a", 12, 19, 10, 10, 225, 315 }, { "a", 12, 19, 6, 6, 225, 315 }, { "c", 12, 19, 0.8 } },
-	cloud = { { "l", 7, 18, 17, 18, 21, 14, 18, 10, 15, 8, 11, 6, 8, 8, 6, 10, 3, 13, 3, 16, 7, 18 } },
-	sun = {
-		{ "c", 12, 12, 4 }, { "l", 12, 2, 12, 4 }, { "l", 12, 20, 12, 22 }, { "l", 2, 12, 4, 12 }, { "l", 20, 12, 22, 12 },
-		{ "l", 4.9, 4.9, 6.3, 6.3 }, { "l", 17.7, 17.7, 19.1, 19.1 }, { "l", 4.9, 19.1, 6.3, 17.7 }, { "l", 17.7, 6.3, 19.1, 4.9 },
-	},
-	moon = { { "a", 12, 12, 9, 9, 50, 310 }, { "a", 16, 11, 6, 8, 120, 240 } },
-	["chevron-down"] = { { "l", 6, 9, 12, 15, 18, 9 } },
-	["chevron-up"] = { { "l", 6, 15, 12, 9, 18, 15 } },
-	["chevron-left"] = { { "l", 15, 6, 9, 12, 15, 18 } },
-	["chevron-right"] = { { "l", 9, 6, 15, 12, 9, 18 } },
-	["arrow-right"] = { { "l", 4, 12, 20, 12 }, { "l", 14, 6, 20, 12, 14, 18 } },
-	["arrow-left"] = { { "l", 20, 12, 4, 12 }, { "l", 10, 6, 4, 12, 10, 18 } },
-	["arrow-up"] = { { "l", 12, 20, 12, 4 }, { "l", 6, 10, 12, 4, 18, 10 } },
-	["arrow-down"] = { { "l", 12, 4, 12, 20 }, { "l", 6, 14, 12, 20, 18, 14 } },
-	["external-link"] = { { "l", 14, 4, 20, 4, 20, 10 }, { "l", 20, 4, 10, 14 }, { "l", 18, 14, 18, 20, 4, 20, 4, 6, 10, 6 } },
-	mail = { { "r", 3, 5, 18, 14, 2 }, { "l", 3, 7, 12, 13, 21, 7 } },
-	camera = { { "r", 3, 7, 18, 13, 2 }, { "l", 8, 7, 9.5, 4, 14.5, 4, 16, 7 }, { "c", 12, 13.5, 3.5 } },
-	image = { { "r", 3, 3, 18, 18, 2 }, { "c", 8.5, 8.5, 1.8 }, { "l", 21, 15, 15, 9, 6, 21 } },
-	music = { { "c", 7, 18, 2.5 }, { "c", 17, 16, 2.5 }, { "l", 9.5, 18, 9.5, 6, 19.5, 4, 19.5, 14 } },
-	volume = { { "l", 3, 10, 7, 10, 12, 5, 12, 19, 7, 14, 3, 14, 3, 10 }, { "a", 15, 12, 3, 4, -50, 50 } },
-	mouse = { { "r", 6, 3, 12, 18, 6 }, { "l", 12, 3, 12, 9 } },
-	keyboard = { { "r", 2, 6, 20, 12, 2 }, { "c", 6, 10, 0.6 }, { "c", 10, 10, 0.6 }, { "c", 14, 10, 0.6 }, { "c", 18, 10, 0.6 }, { "l", 7, 15, 17, 15 } },
-	gamepad = { { "r", 2, 7, 20, 11, 5 }, { "l", 6, 11, 6, 13 }, { "l", 5, 12, 7, 12 }, { "c", 15, 11, 0.7 }, { "c", 17, 13, 0.7 } },
-	dice = { { "r", 3, 3, 18, 18, 3 }, { "c", 8, 8, 1.2 }, { "c", 12, 12, 1.2 }, { "c", 16, 16, 1.2 } },
-	flag = { { "l", 5, 21, 5, 3 }, { "l", 5, 4, 18, 6, 5, 11 } },
-	bookmark = { { "l", 6, 3, 18, 3, 18, 21, 12, 16, 6, 21, 6, 3 } },
-	tag = { { "l", 3, 3, 12, 3, 21, 12, 12, 21, 3, 12, 3, 3 }, { "c", 7.5, 7.5, 1 } },
-	percent = { { "c", 7, 7, 2 }, { "c", 17, 17, 2 }, { "l", 19, 5, 5, 19 } },
-	hash = { { "l", 9, 3, 7, 21 }, { "l", 17, 3, 15, 21 }, { "l", 4, 9, 20, 9 }, { "l", 3, 15, 19, 15 } },
-	circle = { { "c", 12, 12, 9 } },
-	dot = { { "c", 12, 12, 1.5 } },
-	triangle = { { "l", 12, 4, 21, 19, 3, 19, 12, 4 } },
-	swords = { { "l", 3, 3, 21, 21 }, { "l", 21, 3, 3, 21 } },
-	skull = { { "a", 12, 11, 8, 8, 180, 360 }, { "l", 4, 11, 4, 15, 7, 18, 17, 18, 20, 15, 20, 11 }, { "c", 9, 12, 1.3 }, { "c", 15, 12, 1.3 } },
-	ghost = { { "a", 12, 11, 7, 8, 180, 360 }, { "l", 5, 11, 5, 19, 8, 16, 10, 19, 12, 16, 14, 19, 16, 16, 19, 19, 19, 11 }, { "c", 9.5, 11, 1 }, { "c", 14.5, 11, 1 } },
-	sparkles = { { "l", 12, 3, 14, 10, 21, 12, 14, 14, 12, 21, 10, 14, 3, 12, 10, 10, 12, 3 } },
-	star = { { "l", 12, 3, 14.2, 8.9, 20.6, 9.2, 15.6, 13.2, 17.3, 19.3, 12, 15.8, 6.7, 19.3, 8.4, 13.2, 3.4, 9.2, 9.8, 8.9, 12, 3 } },
-	heart = { { "l", 12, 20, 4, 12.5, 4, 8, 7, 5, 10, 5, 12, 7.5, 14, 5, 17, 5, 20, 8, 20, 12.5, 12, 20 } },
-	shield = { { "l", 12, 3, 20, 6, 20, 12, 12, 21, 4, 12, 4, 6, 12, 3 } },
-	bot = { { "r", 5, 8, 14, 11, 3 }, { "l", 12, 8, 12, 4 }, { "c", 12, 3, 1 }, { "c", 9.5, 13, 1.2 }, { "c", 14.5, 13, 1.2 }, { "l", 9, 17, 15, 17 } },
-	cpu = {
-		{ "r", 6, 6, 12, 12, 2 }, { "l", 9, 2, 9, 6 }, { "l", 15, 2, 15, 6 }, { "l", 9, 18, 9, 22 }, { "l", 15, 18, 15, 22 },
-		{ "l", 2, 9, 6, 9 }, { "l", 2, 15, 6, 15 }, { "l", 18, 9, 22, 9 }, { "l", 18, 15, 22, 15 },
-	},
-	database = { { "a", 12, 5, 8, 3, 0, 360 }, { "l", 4, 5, 4, 19 }, { "l", 20, 5, 20, 19 }, { "a", 12, 19, 8, 3, 0, 180 }, { "a", 12, 12, 8, 3, 0, 180 } },
-	server = { { "r", 3, 3, 18, 8, 2 }, { "r", 3, 13, 18, 8, 2 }, { "c", 7, 7, 0.7 }, { "c", 7, 17, 0.7 } },
-	activity = { { "l", 2, 12, 6, 12, 9, 4, 14, 20, 17, 9, 19, 12, 22, 12 } },
-	["bar-chart"] = { { "l", 4, 20, 20, 20 }, { "l", 7, 20, 7, 12 }, { "l", 12, 20, 12, 4 }, { "l", 17, 20, 17, 9 } },
-	pie = { { "c", 12, 12, 9 }, { "l", 12, 12, 12, 3 }, { "l", 12, 12, 20, 12 } },
-	["trending-up"] = { { "l", 3, 17, 9, 11, 13, 15, 21, 7 }, { "l", 15, 7, 21, 7, 21, 13 } },
-	award = { { "c", 12, 9, 6 }, { "l", 8.5, 14, 7, 21, 12, 19, 17, 21, 15.5, 14 } },
-	smile = { { "c", 12, 12, 9 }, { "c", 9, 10, 0.8 }, { "c", 15, 10, 0.8 }, { "a", 12, 12, 5, 5, 20, 160 } },
-	help = { { "c", 12, 12, 9 }, { "a", 12, 9.5, 3, 3, 180, 360 }, { "l", 15, 9.5, 12, 13, 12, 14 }, { "c", 12, 17.5, 0.6 } },
-	["check-circle"] = { { "c", 12, 12, 9 }, { "l", 8, 12.5, 11, 15.5, 16, 9 } },
-	x = { { "l", 6, 6, 18, 18 }, { "l", 18, 6, 6, 18 } },
-	["x-circle"] = { { "c", 12, 12, 9 }, { "l", 9, 9, 15, 15 }, { "l", 15, 9, 9, 15 } },
-	minus = { { "l", 5, 12, 19, 12 } },
-	lightbulb = { { "a", 12, 9, 6, 6, 150, 390 }, { "l", 6.8, 12, 9, 15, 15, 15, 17.2, 12 }, { "l", 9, 18, 15, 18 } },
-	layers = { { "l", 12, 3, 21, 8, 12, 13, 3, 8, 12, 3 }, { "l", 3, 13, 12, 18, 21, 13 } },
-	filter = { { "l", 3, 4, 21, 4, 14, 13, 14, 20, 10, 18, 10, 13, 3, 4 } },
-	send = { { "l", 21, 3, 10, 14 }, { "l", 21, 3, 14, 21, 10, 14, 21, 3 } },
-	loader = { { "a", 12, 12, 9, 9, 0, 270 } },
-	clipboard = { { "r", 5, 4, 14, 18, 2 }, { "r", 9, 2, 6, 4, 1 } },
-	users = { { "c", 9, 8, 3.5 }, { "a", 9, 20, 6, 7, 180, 360 }, { "c", 17, 9, 3 }, { "a", 17, 20, 5, 6, 220, 360 } },
-}
-for name, shapes in next, MORE_ICONS do VECTOR_ICONS[name] = shapes end
--- aliases so common names from other icon sets also work
-for alias, target in next, {
-	exchange = "trade", package = "inventory", box = "inventory", grid = "misc",
-	sliders = "settings", cog = "settings", messages = "chat", ["message-square"] = "chat",
-	diamond = "gem", ["user-round"] = "user", ["rotate-cw"] = "refresh", ["rotate-ccw"] = "reset",
-	["alert-triangle"] = "alert", ["help-circle"] = "help", ["circle-check"] = "check-circle",
-	["pie-chart"] = "pie", ["bar-chart-2"] = "bar-chart",
-} do
-	VECTOR_ICONS[alias] = VECTOR_ICONS[target]
-end
 
 -- returns a Frame; its BackgroundColor3 is the icon color (tweening it recolors the icon)
 local function drawVector(parent, shapes, size, color)
@@ -574,30 +448,10 @@ local function addElements(obj, getScroll, window)
 		return s
 	end
 
-	function obj:Description(text, icon)
+	function obj:Description(text)
 		local scroll = getScroll()
-		local row = New("Frame", scroll, {
+		local lbl = New("TextLabel", scroll, {
 			Size = UDim2.new(1, 0, 0, 0),
-			AutomaticSize = Enum.AutomaticSize.Y,
-			BackgroundTransparency = 1,
-			LayoutOrder = nextOrder(scroll),
-		})
-		New("UIListLayout", row, {
-			FillDirection = Enum.FillDirection.Horizontal,
-			SortOrder = Enum.SortOrder.LayoutOrder,
-			VerticalAlignment = Enum.VerticalAlignment.Top,
-			Padding = UDim.new(0, 7),
-		})
-		if icon then
-			local holder = New("Frame", row, {
-				Size = UDim2.fromOffset(15, 15),
-				BackgroundTransparency = 1,
-				LayoutOrder = 1,
-			})
-			makeIcon(holder, icon, 13, THEME.subtext, { Position = UDim2.fromOffset(1, 1) })
-		end
-		local lbl = New("TextLabel", row, {
-			Size = icon and UDim2.new(1, -22, 0, 0) or UDim2.new(1, 0, 0, 0),
 			AutomaticSize = Enum.AutomaticSize.Y,
 			BackgroundTransparency = 1,
 			Text = text or "",
@@ -606,8 +460,9 @@ local function addElements(obj, getScroll, window)
 			TextWrapped = true,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextYAlignment = Enum.TextYAlignment.Top,
-			LayoutOrder = 2,
+			LayoutOrder = nextOrder(scroll),
 		})
+		New("UIPadding", lbl, { PaddingLeft = UDim.new(0, 2), PaddingBottom = UDim.new(0, 2) })
 		return { SetText = function(_, v) lbl.Text = tostring(v) end }
 	end
 	obj.Label = obj.Description
@@ -651,13 +506,17 @@ local function addElements(obj, getScroll, window)
 			TextColor3 = THEME.text,
 			TextXAlignment = Enum.TextXAlignment.Left,
 		})
-		local chev, chevProp = makeIcon(f, "arrow-right", 15, THEME.subtext, {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.new(1, -20, 0.5, 0),
+		local chev = New("TextLabel", f, {
+			Size = UDim2.fromOffset(20, 20),
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -12, 0.5, 0),
+			BackgroundTransparency = 1,
+			Text = "→", Font = FONT_BOLD, TextSize = 15,
+			TextColor3 = THEME.subtext,
 		})
 		cardHover(btn, f, stroke)
-		btn.MouseEnter:Connect(function() tween(chev, 0.12, { Position = UDim2.new(1, -17, 0.5, 0), [chevProp] = THEME.text }) end)
-		btn.MouseLeave:Connect(function() tween(chev, 0.12, { Position = UDim2.new(1, -20, 0.5, 0), [chevProp] = THEME.subtext }) end)
+		btn.MouseEnter:Connect(function() tween(chev, 0.12, { Position = UDim2.new(1, -9, 0.5, 0), TextColor3 = THEME.text }) end)
+		btn.MouseLeave:Connect(function() tween(chev, 0.12, { Position = UDim2.new(1, -12, 0.5, 0), TextColor3 = THEME.subtext }) end)
 		btn.MouseButton1Down:Connect(function() tween(f, 0.06, { BackgroundColor3 = THEME.stroke }) end)
 		btn.MouseButton1Up:Connect(function() tween(f, 0.12, { BackgroundColor3 = THEME.cardHover }) end)
 		btn.MouseButton1Click:Connect(function() safe(callback, window) end)
@@ -705,9 +564,13 @@ local function addElements(obj, getScroll, window)
 				TextColor3 = textColor,
 				TextXAlignment = Enum.TextXAlignment.Left,
 			})
-			makeIcon(f, "arrow-right", 15, subColor, {
+			New("TextLabel", f, {
+				Size = UDim2.fromOffset(20, 20),
 				AnchorPoint = Vector2.new(1, 0.5),
 				Position = UDim2.new(1, -12, 0.5, 0),
+				BackgroundTransparency = 1,
+				Text = "→", Font = FONT_BOLD, TextSize = 15,
+				TextColor3 = subColor,
 			})
 			local btn = New("TextButton", f, {
 				Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
@@ -732,18 +595,13 @@ local function addElements(obj, getScroll, window)
 		half(2, rightText or "Secondary", rightCb, rightIcon, false)
 	end
 
-	function obj:Toggle(text, default, callback, opts)
+	function obj:Toggle(text, default, callback)
 		local scroll = getScroll()
 		local state = default == true
 		local f, stroke = card(scroll, 46)
-		local x = 16
-		if opts and opts.Icon then
-			makeIcon(f, opts.Icon, 15, THEME.subtext, { Position = UDim2.new(0, 14, 0.5, 0), AnchorPoint = Vector2.new(0, 0.5) })
-			x = 42
-		end
 		New("TextLabel", f, {
-			Size = UDim2.new(1, -(x + 74), 1, 0),
-			Position = UDim2.fromOffset(x, 0),
+			Size = UDim2.new(1, -90, 1, 0),
+			Position = UDim2.fromOffset(16, 0),
 			BackgroundTransparency = 1,
 			Text = text or "Toggle", Font = FONT, TextSize = 13,
 			TextColor3 = THEME.text,
@@ -861,19 +719,14 @@ local function addElements(obj, getScroll, window)
 		return box
 	end
 
-	function obj:Slider(text, min, max, default, callback, step, opts)
+	function obj:Slider(text, min, max, default, callback, step)
 		local scroll = getScroll()
 		min, max, step = min or 0, max or 100, step or 1
 		local value = math.clamp(default or min, min, max)
 		local f = card(scroll, 58)
-		local x = 16
-		if opts and opts.Icon then
-			makeIcon(f, opts.Icon, 15, THEME.subtext, { Position = UDim2.fromOffset(14, 18), AnchorPoint = Vector2.new(0, 0.5) })
-			x = 42
-		end
 		New("TextLabel", f, {
 			Size = UDim2.new(0.6, 0, 0, 24),
-			Position = UDim2.fromOffset(x, 6),
+			Position = UDim2.fromOffset(16, 6),
 			BackgroundTransparency = 1,
 			Text = text or "Slider", Font = FONT, TextSize = 13,
 			TextColor3 = THEME.text,
@@ -935,21 +788,16 @@ local function addElements(obj, getScroll, window)
 		return s
 	end
 
-	function obj:Dropdown(text, options, default, callback, opts)
+	function obj:Dropdown(text, options, default, callback)
 		local scroll = getScroll()
 		options = options or {}
 		local selected = default or options[1] or "Select..."
 		local HEAD = 46
 		local f, stroke = card(scroll, HEAD)
-		local x = 16
-		if opts and opts.Icon then
-			makeIcon(f, opts.Icon, 15, THEME.subtext, { Position = UDim2.new(0, 14, 0, HEAD / 2), AnchorPoint = Vector2.new(0, 0.5) })
-			x = 42
-		end
 		f.ClipsDescendants = true
 		New("TextLabel", f, {
-			Size = UDim2.new(0.5, -(x - 16), 0, HEAD),
-			Position = UDim2.fromOffset(x, 0),
+			Size = UDim2.new(0.5, 0, 0, HEAD),
+			Position = UDim2.fromOffset(16, 0),
 			BackgroundTransparency = 1,
 			Text = text or "Dropdown", Font = FONT, TextSize = 13,
 			TextColor3 = THEME.text,
@@ -964,9 +812,12 @@ local function addElements(obj, getScroll, window)
 			TextXAlignment = Enum.TextXAlignment.Right,
 			TextTruncate = Enum.TextTruncate.AtEnd,
 		})
-		local arrow = makeIcon(f, "chevron-down", 14, THEME.subtext, {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.new(1, -22, 0, HEAD / 2),
+		local arrow = New("TextLabel", f, {
+			Size = UDim2.fromOffset(20, HEAD),
+			Position = UDim2.new(1, -30, 0, 0),
+			BackgroundTransparency = 1,
+			Text = "▾", Font = FONT_BOLD, TextSize = 12,
+			TextColor3 = THEME.subtext,
 		})
 		local head = New("TextButton", f, {
 			Size = UDim2.new(1, 0, 0, HEAD),
@@ -1030,19 +881,14 @@ local function addElements(obj, getScroll, window)
 	end
 
 	-- onChange(KeyCode) when rebound, onPress() when the key is pressed (outside typing)
-	function obj:Keybind(text, default, onChange, onPress, opts)
+	function obj:Keybind(text, default, onChange, onPress)
 		local scroll = getScroll()
 		local key = default
 		local listening = false
 		local f, stroke = card(scroll, 46)
-		local x = 16
-		if opts and opts.Icon then
-			makeIcon(f, opts.Icon, 15, THEME.subtext, { Position = UDim2.new(0, 14, 0.5, 0), AnchorPoint = Vector2.new(0, 0.5) })
-			x = 42
-		end
 		New("TextLabel", f, {
-			Size = UDim2.new(1, -(x + 104), 1, 0),
-			Position = UDim2.fromOffset(x, 0),
+			Size = UDim2.new(1, -120, 1, 0),
+			Position = UDim2.fromOffset(16, 0),
 			BackgroundTransparency = 1,
 			Text = text or "Keybind", Font = FONT, TextSize = 13,
 			TextColor3 = THEME.text,
@@ -1184,7 +1030,7 @@ local function buildPage(parent, window, depth)
 			SortOrder = Enum.SortOrder.LayoutOrder,
 			Padding = UDim.new(0, 8),
 		})
-		local ic, prop = makeIcon(inner, icon or "dot", 14, THEME.subtext, { LayoutOrder = 1 })
+		local ic, prop = makeIcon(inner, icon or "•", 14, THEME.subtext, { LayoutOrder = 1 })
 		local label = New("TextLabel", inner, {
 			AutomaticSize = Enum.AutomaticSize.X,
 			Size = UDim2.fromOffset(0, 20),
@@ -1315,13 +1161,12 @@ function Library:Window(title, subtitle)
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -10, 0.5, 0),
 		BackgroundTransparency = 1,
-		Text = "",
+		Text = "—", Font = FONT_BOLD, TextSize = 14,
 		TextColor3 = THEME.subtext,
 		AutoButtonColor = false,
 	})
-	local minIcon, minProp = makeIcon(minBtn, "minus", 16, THEME.subtext, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5) })
-	minBtn.MouseEnter:Connect(function() tween(minIcon, 0.12, { [minProp] = THEME.text }) end)
-	minBtn.MouseLeave:Connect(function() tween(minIcon, 0.12, { [minProp] = THEME.subtext }) end)
+	minBtn.MouseEnter:Connect(function() tween(minBtn, 0.12, { TextColor3 = THEME.text }) end)
+	minBtn.MouseLeave:Connect(function() tween(minBtn, 0.12, { TextColor3 = THEME.subtext }) end)
 	local dragHandle = New("TextButton", header, {
 		Size = UDim2.new(1, -60, 1, 0),
 		BackgroundTransparency = 1, Text = "", AutoButtonColor = false,
@@ -1486,12 +1331,11 @@ function Library:Window(title, subtitle)
 		AnchorPoint = Vector2.new(1, 1),
 		Position = UDim2.new(1, -4, 1, -4),
 		BackgroundTransparency = 1,
-		Text = "",
+		Text = "«", Font = FONT_BOLD, TextSize = 18,
 		TextColor3 = THEME.subtext, AutoButtonColor = false,
 	})
-	local collapseIcon, collapseProp = makeIcon(collapseBtn, "chevron-left", 16, THEME.subtext, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5) })
-	collapseBtn.MouseEnter:Connect(function() tween(collapseIcon, 0.12, { [collapseProp] = THEME.text }) end)
-	collapseBtn.MouseLeave:Connect(function() tween(collapseIcon, 0.12, { [collapseProp] = THEME.subtext }) end)
+	collapseBtn.MouseEnter:Connect(function() tween(collapseBtn, 0.12, { TextColor3 = THEME.text }) end)
+	collapseBtn.MouseLeave:Connect(function() tween(collapseBtn, 0.12, { TextColor3 = THEME.subtext }) end)
 
 	-- content area ----------------------------------------------------
 	local content = New("Frame", main, {
@@ -1557,7 +1401,7 @@ function Library:Window(title, subtitle)
 			Size = UDim2.new(1, -(w + 30), 1, -66),
 		}, Enum.EasingStyle.Quint)
 		tween(divider, 0.22, { Position = UDim2.new(0, w + 14, 0, 56) }, Enum.EasingStyle.Quint)
-		tween(collapseIcon, 0.22, { Rotation = collapsed and 180 or 0 })
+		tween(collapseBtn, 0.22, { Rotation = collapsed and 180 or 0 })
 		for _, t in ipairs(tabs) do
 			tween(t._label, 0.15, { TextTransparency = collapsed and 1 or 0 })
 			tween(t._icon, 0.22, { Position = UDim2.new(0, collapsed and 27 or 22, 0.5, 0) }, Enum.EasingStyle.Quint)
@@ -1577,7 +1421,7 @@ function Library:Window(title, subtitle)
 		Padding = UDim.new(0, 8),
 	})
 	local toastId = 0
-	function window:Notify(titleStr, text, duration, color, icon)
+	function window:Notify(titleStr, text, duration, color)
 		toastId += 1
 		color = color or THEME.accent
 		local t = New("CanvasGroup", toasts, {
@@ -1589,19 +1433,14 @@ function Library:Window(title, subtitle)
 		})
 		New("UICorner", t, { CornerRadius = UDim.new(0, 7) })
 		New("UIStroke", t, { Color = THEME.stroke, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
-		local tx = 22
-		if icon then
-			makeIcon(t, icon, 16, color, { Position = UDim2.fromOffset(22, 21) })
-			tx = 46
-		end
 		New("Frame", t, {
 			Size = UDim2.new(0, 3, 1, -16),
 			Position = UDim2.fromOffset(8, 8),
 			BackgroundColor3 = color, BorderSizePixel = 0,
 		})
 		New("TextLabel", t, {
-			Size = UDim2.new(1, -(tx + 12), 0, 20),
-			Position = UDim2.fromOffset(tx, 9),
+			Size = UDim2.new(1, -34, 0, 20),
+			Position = UDim2.fromOffset(22, 9),
 			BackgroundTransparency = 1,
 			Text = tostring(titleStr or ""), Font = FONT_BOLD, TextSize = 13,
 			TextColor3 = THEME.text,
@@ -1609,8 +1448,8 @@ function Library:Window(title, subtitle)
 			TextTruncate = Enum.TextTruncate.AtEnd,
 		})
 		New("TextLabel", t, {
-			Size = UDim2.new(1, -(tx + 12), 0, 18),
-			Position = UDim2.fromOffset(tx, 29),
+			Size = UDim2.new(1, -34, 0, 18),
+			Position = UDim2.fromOffset(22, 29),
 			BackgroundTransparency = 1,
 			Text = tostring(text or ""), Font = FONT, TextSize = 12,
 			TextColor3 = THEME.subtext,
@@ -1665,7 +1504,7 @@ function Library:Window(title, subtitle)
 			BorderSizePixel = 0,
 		})
 		New("UICorner", bar, { CornerRadius = UDim.new(1, 0) })
-		local ic, prop = makeIcon(btn, icon or "dot", 16, THEME.subtext, {
+		local ic, prop = makeIcon(btn, icon or "•", 16, THEME.subtext, {
 			Position = UDim2.new(0, 22, 0.5, 0), AnchorPoint = Vector2.new(0.5, 0.5),
 		})
 		local label = New("TextLabel", btn, {
@@ -1688,19 +1527,6 @@ function Library:Window(title, subtitle)
 
 	window:SetStatus("Ready.")
 	return window
-end
-
--- every icon name you can use (built-in and added with AddIcon)
-function Library:ListIcons()
-	local names = {}
-	for name in next, VECTOR_ICONS do names[#names + 1] = name end
-	table.sort(names)
-	return names
-end
-
--- add or replace a vector icon, e.g. Library:AddIcon("star2", { { "c", 12, 12, 9 } })
-function Library:AddIcon(name, shapes)
-	VECTOR_ICONS[name] = shapes
 end
 
 function Library:SetIcons(t)
