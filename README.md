@@ -283,7 +283,7 @@ To **see** what each icon looks like, browse the picture index: <https://github.
 
 Every window has a built-in Settings tab. You cannot remove them, and your own tabs always appear above them:
 
-- **Settings** is always the last tab. It has the toggle key, a notifications switch, a floating button switch, Close UI, and Unload script.
+- **Settings** is always the last tab. It has a **General** sub-tab with the toggle key, a floating button switch, and Unload script.
 
 The floating button is hidden while the window is open and shows again when it closes. The Settings tab can turn it off completely.
 
