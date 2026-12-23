@@ -451,16 +451,19 @@ local function bindDrag(handle, onStart, onMove, onEnd)
 	end))
 end
 
-local function makeDraggable(handle, target, onEnd)
-	local startPos
+local function makeDraggable(handle, target, onEnd, minTop)
+	local startAbsolute
 	bindDrag(handle,
-		function() startPos = target.Position end,
+		function() startAbsolute = target.AbsolutePosition end,
 		function(d)
+			-- Clamp while dragging, so the window never leaves the screen; nothing moves on release
+			local viewport = screen.AbsoluteSize
+			local size = target.AbsoluteSize
+			local anchor = target.AnchorPoint
+			local left = math.clamp(startAbsolute.X + d.X, 8, math.max(8, viewport.X - size.X - 8))
+			local top = math.clamp(startAbsolute.Y + d.Y, minTop or 8, math.max(minTop or 8, viewport.Y - size.Y - 8))
 			local s = math.max(scale.Scale, 0.01)
-			target.Position = UDim2.new(
-				startPos.X.Scale, startPos.X.Offset + d.X / s,
-				startPos.Y.Scale, startPos.Y.Offset + d.Y / s
-			)
+			target.Position = UDim2.fromOffset((left + size.X * anchor.X) / s, (top + size.Y * anchor.Y) / s)
 		end,
 		function() if onEnd then onEnd() end end
 	)
@@ -2981,8 +2984,8 @@ function Library:Window(title, subtitle)
 	end
 	table.insert(scaleListeners, keepOnScreen)
 
-	makeDraggable(dragHandle, main, function() keepOnScreen() end)
-	makeDraggable(sideDragHandle, main, function() keepOnScreen() end)
+	makeDraggable(dragHandle, main, function() restPos = main.Position end, 48)
+	makeDraggable(sideDragHandle, main, function() restPos = main.Position end, 48)
 
 	-- Resize grip (sleek thin corner indicator)
 	local grip = New("TextButton", main, {
