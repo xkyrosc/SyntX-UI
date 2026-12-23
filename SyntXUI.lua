@@ -143,7 +143,7 @@ local scale = New("UIScale", screen, { Scale = 1 })
 local IS_MOBILE = UserInput.TouchEnabled and not UserInput.KeyboardEnabled
 
 -- UI size chosen in Settings. Small by default on phones, Medium elsewhere.
-local SIZE_SCALES = { Small = 0.7, Medium = 0.85, Large = 1 }
+local SIZE_SCALES = { Small = 0.55, Medium = 0.7, Large = 0.85 }
 local uiSizeChoice = IS_MOBILE and "Small" or "Medium"
 local scaleListeners = {}
 
@@ -2474,7 +2474,7 @@ function Library:Window(title, subtitle)
 		BackgroundColor3 = Color3.fromRGB(14, 15, 18),
 		BackgroundTransparency = 0.24,
 		Position = UDim2.fromOffset(8, 104),
-		Size = UDim2.new(1, -16, 1, -156),
+		Size = UDim2.new(1, -16, 1, -112),
 		BorderSizePixel = 0,
 		ClipsDescendants = true,
 	})
@@ -2507,20 +2507,38 @@ function Library:Window(title, subtitle)
 		Thickness = 1.1,
 	})
 
-	local tabList = New("Frame", tabContainer, {
+	local tabList = New("ScrollingFrame", tabContainer, {
+		Name = "TabList",
 		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
 		Position = UDim2.fromOffset(4, 4),
 		Size = UDim2.new(1, -8, 1, -8),
+		CanvasSize = UDim2.new(0, 0, 0, 0),
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		ScrollBarThickness = 3,
+		ScrollBarImageColor3 = Color3.fromRGB(200, 204, 214),
+		ScrollBarImageTransparency = 0.3,
+		ScrollingDirection = Enum.ScrollingDirection.Y,
+		ElasticBehavior = Enum.ElasticBehavior.Never,
 		ZIndex = 2,
 	})
 	New("UIListLayout", tabList, { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 6) })
+	-- Spacer so the last tab can scroll clear of the footer
+	New("Frame", tabList, {
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, 0, 0, 52),
+		LayoutOrder = 99999,
+	})
 
 	-- Sidebar Footer (Profile Pill + Collapse Button)
 	local footer = New("Frame", sidebar, {
-		Size = UDim2.new(1, 0, 0, 40),
+		Size = UDim2.new(1, 0, 0, 48),
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, 0, 1, 0),
-		BackgroundTransparency = 1,
+		BackgroundColor3 = Color3.fromRGB(12, 13, 16),
+		BackgroundTransparency = 0,
+		BorderSizePixel = 0,
+		ZIndex = 6,
 	})
 	local profilePill = New("Frame", footer, {
 		BackgroundColor3 = Color3.new(1, 1, 1),
@@ -2628,8 +2646,9 @@ function Library:Window(title, subtitle)
 	local collapsedAvatar = New("ImageLabel", sidebar, {
 		Name = "CollapsedAvatar",
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -50),
+		Position = UDim2.new(0.5, 0, 1, -58),
 		Size = UDim2.fromOffset(30, 30),
+		ZIndex = 6,
 		BackgroundColor3 = THEME.card,
 		BorderSizePixel = 0,
 		Image = "rbxthumb://type=AvatarHeadShot&id=" .. tostring(LocalPlayer.UserId) .. "&w=100&h=100",
@@ -2998,13 +3017,8 @@ function Library:Window(title, subtitle)
 				local s = math.max(scale.Scale, 0.01)
 				local cam = workspace.CurrentCamera
 				local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
-				local tabCount = math.max(#tabs, 1)
-				local tabsHeight = tabCount * 42 + math.max(tabCount - 1, 0) * 6
-				local willCollapse = (rSize.X.Offset + d.X / s) < 480
-				-- Stop resizing vertically right before the footer/avatar touches the bottom sidebar tab
-				local minH = (willCollapse or collapsed)
-					and (86 + tabsHeight + 80 + 14)   -- collapsed rail: top(86) + tabs + avatar/expand(80) + gap(14)
-					or  (108 + tabsHeight + 46 + 14)  -- expanded: top(108) + tabs + profilePill(46) + gap(14)
+				-- Tabs scroll behind the footer, so the window can be short
+				local minH = 240
 				local newW = math.clamp(rSize.X.Offset + d.X / s, 300, math.max(300, (vp.X - 32) / s))
 				local newH = math.clamp(rSize.Y.Offset + d.Y / s, minH, math.max(minH, (vp.Y - 32) / s))
 				main.Size = UDim2.fromOffset(newW, newH)
@@ -3044,7 +3058,7 @@ function Library:Window(title, subtitle)
 		-- Slide tab list up neatly where WORKSPACE label sat
 		tween(tabContainer, 0.24, {
 			Position = collapsed and UDim2.fromOffset(6, 82) or UDim2.fromOffset(8, 104),
-			Size = collapsed and UDim2.new(1, -12, 1, -172) or UDim2.new(1, -16, 1, -156),
+			Size = collapsed and UDim2.new(1, -12, 1, -88) or UDim2.new(1, -16, 1, -112),
 		}, Enum.EasingStyle.Quint)
 
 		brandText.Visible = not collapsed
