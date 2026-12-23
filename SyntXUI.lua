@@ -1,5 +1,5 @@
 --[[
-	Syntax Corps UI Library  (v43)
+	Syntax Corps UI Library  (v44)
 
 	local Lib = loadstring(game:HttpGet("https://raw.githubusercontent.com/xkyrosc/SyntX-UI/refs/heads/main/SyntXUI.lua"))()
 	local win = Lib:Window({ Title = "Syntax Corps", ToggleKey = Enum.KeyCode.RightShift })
@@ -3230,7 +3230,7 @@ function Library:Window(title, subtitle)
 	local generalSub = settingsTab:SubTab("General", "settings")
 	local giftingSub = settingsTab:SubTab("Gifting", "items")
 
-	-- Gifting settings used by scripts that read these globals.
+	-- Gifting configuration. These globals can be read by the user's own script.
 	if _G.GlobalRobuxBalanceRaw == nil then _G.GlobalRobuxBalanceRaw = "10,000" end
 	if _G.PlusDiscountEnabled == nil then _G.PlusDiscountEnabled = true end
 
@@ -3248,10 +3248,29 @@ function Library:Window(title, subtitle)
 
 	_G.GlobalRobuxBalanceRaw = formatGiftingNumber(_G.GlobalRobuxBalanceRaw)
 	giftingSub:Section("Balance Setting", "wallet")
-	giftingSub:Description("Configure the balance display and Plus discount used by your gifting script.")
-	giftingSub:TextBox("Robux Amount", _G.GlobalRobuxBalanceRaw, function(value)
+	giftingSub:Description("Set the balance value and Plus discount preference used by your script.")
+	local giftingBalanceBox = giftingSub:TextBox("Robux Amount", _G.GlobalRobuxBalanceRaw, function(value)
 		_G.GlobalRobuxBalanceRaw = formatGiftingNumber(value)
 	end, { Icon = "coins" })
+
+	-- Format commas as the user types, not only after FocusLost.
+	local formattingGiftingBalance = false
+	giftingBalanceBox:GetPropertyChangedSignal("Text"):Connect(function()
+		if formattingGiftingBalance then return end
+		local raw = giftingBalanceBox.Text
+		local formatted = formatGiftingNumber(raw)
+		_G.GlobalRobuxBalanceRaw = formatted
+		if raw ~= formatted then
+			formattingGiftingBalance = true
+			local cursor = giftingBalanceBox.CursorPosition
+			giftingBalanceBox.Text = formatted
+			if cursor and cursor >= 0 then
+				giftingBalanceBox.CursorPosition = math.min(#formatted + 1, cursor + (#formatted - #raw))
+			end
+			formattingGiftingBalance = false
+		end
+	end)
+
 	giftingSub:Toggle("Plus Discount", _G.PlusDiscountEnabled, function(enabled)
 		_G.PlusDiscountEnabled = enabled
 	end)
