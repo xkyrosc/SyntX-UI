@@ -21,7 +21,6 @@ local win = Lib:Window({
 local main = win:Tab("Main", "home", "Main features")
 main:Section("Hello", "sparkles")
 main:Button("Click me", function()
-	win:Notify("Hi", "You clicked the button", 3)
 end)
 
 win:Open()
@@ -47,7 +46,6 @@ local win = Lib:Window({
 | `win:Tab(name, icon, description)` | Adds a tab to the left sidebar. Returns a page. |
 | `win:Open()` / `win:Close()` / `win:Toggle()` | Show / hide the window |
 | `win:SetStatus(text, color)` | Changes the bottom status bar. `color` is optional, e.g. `Lib.Theme.warn` |
-| `win:Notify(title, text, seconds, color)` | Shows a toast notification |
 | `win:SetToggleKey(KeyCode)` | Changes the key that shows/hides the window |
 | `win:Destroy()` | Removes this window |
 | `Lib:Destroy()` | Removes the whole UI and disconnects everything |
