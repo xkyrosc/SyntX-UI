@@ -1,5 +1,5 @@
 --[[
-	Syntax Corps UI Library  (v39)
+	Syntax Corps UI Library  (v40)
 
 	local Lib = loadstring(game:HttpGet("https://raw.githubusercontent.com/xkyrosc/SyntX-UI/refs/heads/main/SyntXUI.lua"))()
 	local win = Lib:Window({ Title = "Syntax Corps", ToggleKey = Enum.KeyCode.RightShift })
@@ -139,10 +139,19 @@ local screen = New("ScreenGui", guiParent, {
 
 local scale = New("UIScale", screen, { Scale = 1 })
 
+-- Phones and tablets without a keyboard get a smaller UI and a window that fits the screen
+local IS_MOBILE = UserInput.TouchEnabled and not UserInput.KeyboardEnabled
+
 local function updateScale()
 	local cam = workspace.CurrentCamera
 	if not cam then return end
 	local vp = cam.ViewportSize
+	if IS_MOBILE then
+		local byWidth = vp.X / 460
+		local byHeight = vp.Y / 420
+		scale.Scale = math.clamp(math.min(byWidth, byHeight, 0.9), 0.72, 0.9)
+		return
+	end
 	local wScale = (vp.X - 32) / 780
 	local hScale = (vp.Y - 32) / 500
 	scale.Scale = math.clamp(math.min(wScale, hScale, 1), 0.50, 1)
@@ -1827,6 +1836,16 @@ end
 ------------------------------------------------------------------------
 -- Pages (supports SubTab nesting to any depth)
 ------------------------------------------------------------------------
+-- Screen pixels per logical pixel for the window (includes screen and window UIScale).
+-- AbsoluteSize / AbsolutePosition are in screen pixels, but UDim2.fromOffset is in logical pixels.
+local function logicalFactor(win)
+	local m = win and win._main
+	if m and m.Size.X.Offset > 0 and m.AbsoluteSize.X > 0 then
+		return m.AbsoluteSize.X / m.Size.X.Offset
+	end
+	return 1
+end
+
 local function buildPage(parent, window, depth)
 	local page = {}
 	local root = New("CanvasGroup", parent, {
@@ -1885,20 +1904,21 @@ local function buildPage(parent, window, depth)
 	local function moveSubPill(target, animate)
 		if not subPill or not target or not target._bg then return end
 		local btn = target._bg
-		local w = math.floor(btn.AbsoluteSize.X + 0.5)
-		local h = math.floor(btn.AbsoluteSize.Y + 0.5)
+		local k = logicalFactor(window)
+		local w = math.floor(btn.AbsoluteSize.X / k + 0.5)
+		local h = math.floor(btn.AbsoluteSize.Y / k + 0.5)
 		if w <= 0 or h <= 0 then return end
 		local targetPos = UDim2.fromOffset(4, 4)
 		local targetSize = UDim2.fromOffset(w, h)
 		if subBarFrame then
-			local barW = math.floor(subBarFrame.AbsoluteSize.X + 0.5)
-			local barH = math.floor(subBarFrame.AbsoluteSize.Y + 0.5)
+			local barW = math.floor(subBarFrame.AbsoluteSize.X / k + 0.5)
+			local barH = math.floor(subBarFrame.AbsoluteSize.Y / k + 0.5)
 			local inset = 4
 			local maxW = math.max(0, barW - inset * 2)
 			local maxH = math.max(0, barH - inset * 2)
 			w = math.min(w, maxW)
 			h = math.min(h, maxH)
-			local relX = btn.AbsolutePosition.X - subBarFrame.AbsolutePosition.X
+			local relX = (btn.AbsolutePosition.X - subBarFrame.AbsolutePosition.X) / k
 			local clampedX = math.clamp(math.floor(relX + 0.5), inset, math.max(inset, barW - w - inset))
 			local clampedY = math.floor((barH - h) * 0.5 + 0.5)
 			targetPos = UDim2.fromOffset(clampedX, clampedY)
@@ -1963,18 +1983,19 @@ local function buildPage(parent, window, depth)
 
 	local function updateSubScrub(screenPos)
 		if not subPill or not subBarFrame or #subs == 0 then return end
+		local k = logicalFactor(window)
 		local barX = subBarFrame.AbsolutePosition.X
-		local barW = subBarFrame.AbsoluteSize.X
+		local barW = subBarFrame.AbsoluteSize.X / k
 		if barW <= 8 then return end
 		local inset = 4
-		local pillW = activeSub and activeSub._bg and math.floor(activeSub._bg.AbsoluteSize.X + 0.5) or math.floor((barW - inset * 2) / #subs)
+		local pillW = activeSub and activeSub._bg and math.floor(activeSub._bg.AbsoluteSize.X / k + 0.5) or math.floor((barW - inset * 2) / #subs)
 		pillW = math.clamp(pillW, 24, math.max(24, barW - inset * 2))
-		local relX = screenPos.X - barX
+		local relX = (screenPos.X - barX) / k
 		local clampedX = math.clamp(math.floor(relX - pillW * 0.5 + 0.5), inset, math.max(inset, barW - pillW - inset))
 		subPill.Visible = true
 		tween(subPill, 0.06, {
 			Position = UDim2.fromOffset(clampedX, inset),
-			Size = UDim2.fromOffset(pillW, math.max(0, subBarFrame.AbsoluteSize.Y - inset * 2)),
+			Size = UDim2.fromOffset(pillW, math.max(0, subBarFrame.AbsoluteSize.Y / k - inset * 2)),
 		}, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 
 		-- Pick closest subtab under pointer center
@@ -2017,7 +2038,7 @@ local function buildPage(parent, window, depth)
 	end))
 	track(UserInput.InputEnded:Connect(function(input)
 		if not subScrubbing then return end
-		if input.UserInputType == Enum.UserInputType.MouseButton1 or input == subScrubInput then
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch or input == subScrubInput then
 			subScrubbing = false
 			subScrubInput = nil
 			clearSubTraces()
@@ -2150,7 +2171,7 @@ local function buildPage(parent, window, depth)
 		local function layoutSubs()
 			local n = #subs
 			if n == 0 then return end
-			local avail = bar.AbsoluteSize.X - 8
+			local avail = bar.AbsoluteSize.X / logicalFactor(window) - 8
 			local winW = (window and window._main and window._main.AbsoluteSize.X) or 780
 			-- Match sidebar auto-collapse breakpoint (< 480) on EVERY tab, regardless of subtab count
 			local showText = (winW >= 480) and (avail >= n * 86)
@@ -2807,6 +2828,20 @@ function Library:Window(title, subtitle)
 	end
 	window.Gui = main
 
+	-- Mobile: fit the window to the screen, so the sidebar collapses and the text stays readable
+	local function fitForMobile()
+		if not IS_MOBILE then return end
+		local cam = workspace.CurrentCamera
+		if not cam then return end
+		local vp = cam.ViewportSize
+		local s = math.max(scale.Scale, 0.01)
+		local w = math.min(cfg.Width or 780, math.floor((vp.X - 16) / s))
+		local h = math.min(cfg.Height or 500, math.floor((vp.Y - 16) / s))
+		main.Size = UDim2.fromOffset(math.max(w, 300), math.max(h, 260))
+	end
+	fitForMobile()
+	track(screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitForMobile))
+
 
 	minBtn.MouseButton1Click:Connect(function() setOpen(false) end)
 
@@ -3106,7 +3141,7 @@ function Library:Window(title, subtitle)
 		if not sidePill or #tabs == 0 then return end
 		local containerY = tabContainer.AbsolutePosition.Y
 		local maxBottom = 4 + (#tabs - 1) * (42 + 6)
-		local relY = screenPos.Y - containerY
+		local relY = (screenPos.Y - containerY) / logicalFactor(window)
 		local clampedY = math.clamp(relY - 21, 4, maxBottom)
 		sidePill.Visible = true
 		tween(sidePill, 0.06, {
@@ -3155,7 +3190,7 @@ function Library:Window(title, subtitle)
 	end))
 	track(UserInput.InputEnded:Connect(function(input)
 		if not sideScrubbing then return end
-		if input.UserInputType == Enum.UserInputType.MouseButton1 or input == sideScrubInput then
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch or input == sideScrubInput then
 			sideScrubbing = false
 			sideScrubInput = nil
 			clearSideTraces()
