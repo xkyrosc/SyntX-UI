@@ -39,16 +39,13 @@ local env = (typeof(getgenv) == "function" and getgenv()) or _G
 if env.__SyntaxCorpsCleanup then pcall(env.__SyntaxCorpsCleanup) end
 
 local conns = {}
-local spoofConns = {}
 local function track(c)
 	conns[#conns + 1] = c
 	return c
 end
 env.__SyntaxCorpsCleanup = function()
 	for _, c in ipairs(conns) do pcall(function() c:Disconnect() end) end
-	for _, c in ipairs(spoofConns) do pcall(function() c:Disconnect() end) end
 	table.clear(conns)
-	table.clear(spoofConns)
 end
 
 ------------------------------------------------------------------------
@@ -61,23 +58,23 @@ local CONFIG = {
 }
 
 local THEME = {
-	bg           = Color3.fromRGB(14, 14, 16),
-	sidebar      = Color3.fromRGB(10, 10, 12),
+	bg           = Color3.fromRGB(14, 14, 16),   -- Matte charcoal glass
+	sidebar      = Color3.fromRGB(10, 10, 12),   -- Slightly deeper left rail
 	header       = Color3.fromRGB(10, 10, 12),
-	card         = Color3.fromRGB(22, 22, 25),
-	cardHover    = Color3.fromRGB(32, 33, 38),
-	cardDeep     = Color3.fromRGB(16, 16, 19),
-	stroke       = Color3.fromRGB(48, 49, 55),
-	strokeSoft   = Color3.fromRGB(115, 132, 165),
-	accent       = Color3.fromRGB(54, 56, 62),
-	accentBright = Color3.fromRGB(168, 174, 186),
-	accentDim    = Color3.fromRGB(30, 31, 35),
-	onAccent     = Color3.fromRGB(250, 250, 252),
+	card         = Color3.fromRGB(22, 22, 25),   -- Dark graphite card
+	cardHover    = Color3.fromRGB(32, 33, 38),   -- Subtle lifted hover
+	cardDeep     = Color3.fromRGB(16, 16, 19),   -- Inset pill container
+	stroke       = Color3.fromRGB(48, 49, 55),   -- Crisp neutral hairline border
+	strokeSoft   = Color3.fromRGB(115, 132, 165),-- Subtle cool rim glow on hover
+	accent       = Color3.fromRGB(54, 56, 62),   -- Sleek frosted silver-charcoal active pill
+	accentBright = Color3.fromRGB(168, 174, 186),-- Crisp light-silver rim / highlight
+	accentDim    = Color3.fromRGB(30, 31, 35),   -- Deep graphite gradient base
+	onAccent     = Color3.fromRGB(250, 250, 252),-- Crisp pure white
 	text         = Color3.fromRGB(242, 243, 246),
 	subtext      = Color3.fromRGB(144, 146, 154),
 	muted        = Color3.fromRGB(92, 94, 102),
 	danger       = Color3.fromRGB(224, 82, 98),
-	success      = Color3.fromRGB(82, 204, 138),
+	success      = Color3.fromRGB(82, 204, 138), -- Clean green status check
 	warn         = Color3.fromRGB(234, 182, 86),
 }
 
@@ -142,6 +139,7 @@ local screen = New("ScreenGui", guiParent, {
 
 local scale = New("UIScale", screen, { Scale = 1 })
 
+-- Phones and tablets without a keyboard get a smaller UI and a window that fits the screen
 local IS_MOBILE = UserInput.TouchEnabled and not UserInput.KeyboardEnabled
 
 local function updateScale()
@@ -171,6 +169,9 @@ local function mouseHeld()
 	return UserInput:IsMouseButtonPressed(Enum.UserInputType.MouseButton1)
 end
 
+-- Crisp procedural vector icons (SVG-style geometry in pure Luau — zero failed loads)
+-- Optional: Load Rayfield's open-source Lucide icon spritesheet (Apache-2.0)
+-- Falls back automatically to the built-in pure-Luau VECTOR_ICONS if offline or in Studio.
 local RAYFIELD_ICONS = nil
 pcall(function()
 	local src = game:HttpGet("https://raw.githubusercontent.com/SiriusSoftwareLtd/Rayfield/refs/heads/main/icons.lua")
@@ -217,29 +218,36 @@ local function getRayfieldIcon(name)
 end
 
 local VECTOR_ICONS = {
+	-- Double opposing horizontal arrows (→ / ←)
 	trading = function(c, s, col)
 		local th = math.max(1.5, s * 0.11)
 		local lineW = s * 0.72
 		local tipW = s * 0.27
+		-- Top arrow (pointing right)
 		local b1 = New("Frame", c, { BackgroundColor3 = col, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(lineW, th), Position = UDim2.fromScale(0.48, 0.30) })
 		local t1a = New("Frame", c, { BackgroundColor3 = col, BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 0.5), Size = UDim2.fromOffset(tipW, th), Position = UDim2.fromScale(0.86, 0.30), Rotation = 42 })
 		local t1b = New("Frame", c, { BackgroundColor3 = col, BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 0.5), Size = UDim2.fromOffset(tipW, th), Position = UDim2.fromScale(0.86, 0.30), Rotation = -42 })
+		-- Bottom arrow (pointing left)
 		local b2 = New("Frame", c, { BackgroundColor3 = col, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(lineW, th), Position = UDim2.fromScale(0.52, 0.70) })
 		local t2a = New("Frame", c, { BackgroundColor3 = col, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 0.5), Size = UDim2.fromOffset(tipW, th), Position = UDim2.fromScale(0.14, 0.70), Rotation = 42 })
 		local t2b = New("Frame", c, { BackgroundColor3 = col, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 0.5), Size = UDim2.fromOffset(tipW, th), Position = UDim2.fromScale(0.14, 0.70), Rotation = -42 })
 		for _, f in ipairs({ b1, t1a, t1b, b2, t2a, t2b }) do New("UICorner", f, { CornerRadius = UDim.new(1, 0) }) end
 	end,
 
+	-- Box / chest with lid seam and center clasp
 	inventory = function(c, s, col)
 		local th = 1.5
 		local box = New("Frame", c, { BackgroundTransparency = 1, Size = UDim2.fromOffset(s * 0.78, s * 0.74), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52) })
 		New("UICorner", box, { CornerRadius = UDim.new(0, 3) })
 		New("UIStroke", box, { Color = col, Thickness = th })
+		-- Lid line
 		New("Frame", box, { BackgroundColor3 = col, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, th), Position = UDim2.fromScale(0, 0.34) })
+		-- Clasp pill
 		local clasp = New("Frame", box, { BackgroundColor3 = col, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(s * 0.24, th + 1), Position = UDim2.fromScale(0.5, 0.56) })
 		New("UICorner", clasp, { CornerRadius = UDim.new(1, 0) })
 	end,
 
+	-- True 8-tooth gear cog (fully transparent center hole)
 	settings = function(c, s, col)
 		local ringSize = s * 0.56
 		local ring = New("Frame", c, { BackgroundTransparency = 1, Size = UDim2.fromOffset(ringSize, ringSize), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5) })
@@ -260,17 +268,20 @@ local VECTOR_ICONS = {
 		end
 	end,
 
+	-- Clean Lucide-style user avatar (circle head + clipped shoulder arc)
 	profile = function(c, s, col)
 		local th = 1.5
 		local head = New("Frame", c, { BackgroundTransparency = 1, Size = UDim2.fromOffset(s * 0.38, s * 0.38), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.10) })
 		New("UICorner", head, { CornerRadius = UDim.new(1, 0) })
 		New("UIStroke", head, { Color = col, Thickness = th })
+		-- Clip lower half so shoulders form a crisp dome arc
 		local clip = New("Frame", c, { BackgroundTransparency = 1, ClipsDescendants = true, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.90), Size = UDim2.fromOffset(s * 0.78, s * 0.38) })
 		local shoulders = New("Frame", clip, { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.08), Size = UDim2.fromOffset(s * 0.68, s * 0.68) })
 		New("UICorner", shoulders, { CornerRadius = UDim.new(1, 0) })
 		New("UIStroke", shoulders, { Color = col, Thickness = th })
 	end,
 
+	-- Sharp lightning bolt
 	action = function(c, s, col)
 		local th = math.max(1.8, s * 0.13)
 		local top = New("Frame", c, { BackgroundColor3 = col, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(s * 0.48, th), Position = UDim2.fromScale(0.45, 0.31), Rotation = -54 })
@@ -279,6 +290,7 @@ local VECTOR_ICONS = {
 		for _, f in ipairs({ top, mid, bot }) do New("UICorner", f, { CornerRadius = UDim.new(1, 0) }) end
 	end,
 
+	-- Speech bubble with lines and pointer tail
 	chat = function(c, s, col)
 		local th = 1.5
 		local bubble = New("Frame", c, { BackgroundTransparency = 1, Size = UDim2.fromOffset(s * 0.80, s * 0.58), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.44) })
@@ -290,6 +302,7 @@ local VECTOR_ICONS = {
 		for _, f in ipairs({ l1, l2, tail }) do New("UICorner", f, { CornerRadius = UDim.new(1, 0) }) end
 	end,
 
+	-- Faceted gem diamond
 	items = function(c, s, col)
 		local th = 1.5
 		local d = New("Frame", c, { BackgroundTransparency = 1, Size = UDim2.fromOffset(s * 0.54, s * 0.54), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Rotation = 45 })
@@ -299,6 +312,7 @@ local VECTOR_ICONS = {
 		New("UICorner", inner, { CornerRadius = UDim.new(0, 1) })
 	end,
 
+	-- Balanced 4-toe paw print
 	pets = function(c, s, col)
 		local t1 = New("Frame", c, { BackgroundColor3 = col, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(s * 0.17, s * 0.20), Position = UDim2.fromScale(0.22, 0.42), Rotation = -20 })
 		local t2 = New("Frame", c, { BackgroundColor3 = col, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(s * 0.17, s * 0.21), Position = UDim2.fromScale(0.40, 0.24), Rotation = -6 })
@@ -308,6 +322,7 @@ local VECTOR_ICONS = {
 		for _, f in ipairs({ t1, t2, t3, t4, pad }) do New("UICorner", f, { CornerRadius = UDim.new(1, 0) }) end
 	end,
 
+	-- Ascending bar chart with crisp baseline
 	stats = function(c, s, col)
 		local b1 = New("Frame", c, { BackgroundColor3 = col, BorderSizePixel = 0, Size = UDim2.fromOffset(s * 0.16, s * 0.34), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.24, 0.78) })
 		local b2 = New("Frame", c, { BackgroundColor3 = col, BorderSizePixel = 0, Size = UDim2.fromOffset(s * 0.16, s * 0.58), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.50, 0.78) })
@@ -316,6 +331,7 @@ local VECTOR_ICONS = {
 		for _, f in ipairs({ b1, b2, b3, base }) do New("UICorner", f, { CornerRadius = UDim.new(0, 2) }) end
 	end,
 
+	-- Asymmetric bento UI layout icon (tall left panel + 2 stacked right panels)
 	interface = function(c, s, col)
 		local th = 1.4
 		local left = New("Frame", c, { BackgroundTransparency = 1, Size = UDim2.fromOffset(s * 0.34, s * 0.74), Position = UDim2.fromScale(0.13, 0.13) })
@@ -328,6 +344,7 @@ local VECTOR_ICONS = {
 	end,
 }
 
+-- Helper to recolor either a vector icon container or standard ImageLabel/TextLabel
 local function setIconColor(inst, prop, color, duration)
 	if prop == "Vector" then
 		local parts = inst:GetAttribute("IsVectorIcon") and inst:GetDescendants() or {}
@@ -347,6 +364,7 @@ local function setIconColor(inst, prop, color, duration)
 	end
 end
 
+-- icon: vector name ("trading", "settings", ...), "rbxassetid://...", or glyph string
 local function makeIcon(parent, icon, size, color, props)
 	icon = icon or ""
 	local inst, prop
@@ -395,405 +413,23 @@ local function makeIcon(parent, icon, size, color, props)
 	return inst, prop
 end
 
-------------------------------------------------------------------------
--- Purchase sheet spoof engine (feeds the Gifting settings tab)
-------------------------------------------------------------------------
-local ASSET_ID = 122468080350970
-
-local function formatRobuxNumber(n)
-	local formatted = tostring(n):gsub("%D", "")
-	local numVal = tonumber(formatted) or 0
-	local str = tostring(numVal)
-	while true do
-		str, k = string.gsub(str, "^(%-?%d+)(%d%d%d)", "%1,%2")
-		if (k == 0) then break end
-	end
-	return str
-end
-
-local function triggerPurchasePrompt(assetId, infoType)
-	local MarketplaceService = game:GetService("MarketplaceService")
-	local ContentProvider = game:GetService("ContentProvider")
-	local CoreGui = game:GetService("CoreGui")
-
-	local infoSuccess, info = pcall(function()
-		return MarketplaceService:GetProductInfo(assetId, infoType or Enum.InfoType.GamePass)
-	end)
-
-	local success, objects = pcall(function()
-		return game:GetObjects("rbxassetid://" .. ASSET_ID)
-	end)
-	if not success or not objects or #objects == 0 then return end
-
-	local pcTemplate = nil
-	for _, obj in ipairs(objects) do
-		if obj.Name == "PC" then
-			pcTemplate = obj
-		elseif obj:FindFirstChild("PC", true) then
-			pcTemplate = obj:FindFirstChild("PC", true)
-		end
-	end
-	if not pcTemplate then return end
-
-	local foundationTemplate = pcTemplate:FindFirstChild("FoundationOverlay")
-	if not foundationTemplate then return end
-
-	local foundationoverlay2 = foundationTemplate:Clone()
-	foundationoverlay2.Name = "foundationoverlay2"
-	foundationoverlay2.DisplayOrder = 1000000
-	foundationoverlay2.Enabled = true
-	foundationoverlay2.Parent = CoreGui
-
-	local overlayPortal = foundationoverlay2:FindFirstChild("SafeAreaFrame") and foundationoverlay2.SafeAreaFrame:FindFirstChild("OverlayPortal")
-	if not overlayPortal then return end
-
-	local backdrop = overlayPortal:FindFirstChild("Backdrop")
-	local sheetTemplate = pcTemplate:FindFirstChild("Sheet")
-	if not sheetTemplate then return end
-
-	local sheet = sheetTemplate:Clone()
-	sheet.Name = "Sheet"
-
-	local robuxPriceLabel = sheet:FindFirstChild("RobuxPrice", true)
-	if robuxPriceLabel then
-		robuxPriceLabel.RichText = true
-		robuxPriceLabel.Text = '<font family="rbxasset://LuaPackages/Packages/_Index/BuilderIcons/BuilderIcons/BuilderIcons.json" weight="400">robux</font> ' .. (_G.GlobalRobuxBalanceRaw or "0")
-	end
-
-	sheet.Parent = overlayPortal.SheetContainer
-
-	local fetchedItemName = "Item"
-	local finalPriceNum = 0
-
-	if infoSuccess and info then
-		if info.Name then
-			fetchedItemName = info.Name
-			pcall(function()
-				local productDetails = sheet.Content.Content.ScrollingFrame.ScrollingFrame.SheetContentContainer.ProductDetailsContainer.ProductDetails
-				local itemDetailsFrame = productDetails.ItemDetailsFrame
-				local itemNameLabel = itemDetailsFrame.ItemName
-				if productDetails then productDetails.ClipsDescendants = false end
-				if itemDetailsFrame then itemDetailsFrame.ClipsDescendants = false end
-				if itemNameLabel then
-					itemNameLabel.TextSize = 18
-					itemNameLabel.TextWrapped = true
-					itemNameLabel.Text = fetchedItemName
-				end
-			end)
-		end
-
-		if info.IconImageAssetId and info.IconImageAssetId > 0 then
-			pcall(function()
-				local productDetails = sheet.Content.Content.ScrollingFrame.ScrollingFrame.SheetContentContainer.ProductDetailsContainer.ProductDetails
-				local itemIcon = productDetails.ItemIcon
-				if productDetails then productDetails.ClipsDescendants = false end
-				if itemIcon then
-					itemIcon.ClipsDescendants = false
-					itemIcon.Image = "rbxassetid://" .. tostring(info.IconImageAssetId)
-				end
-			end)
-		end
-
-		if info.PriceInRobux then
-			pcall(function()
-				local originalPriceNum = info.PriceInRobux
-				local productDetailsContainer = sheet.Content.Content.ScrollingFrame.ScrollingFrame.SheetContentContainer.ProductDetailsContainer
-				local itemDetails = productDetailsContainer.ProductDetails.ItemDetailsFrame.ItemDetails
-
-				if _G.PlusDiscountEnabled then
-					finalPriceNum = math.floor(originalPriceNum * 0.90)
-					local savingsNum = originalPriceNum - finalPriceNum
-					local origFormatted = formatRobuxNumber(originalPriceNum)
-					local discFormatted = formatRobuxNumber(finalPriceNum)
-					local saveFormatted = formatRobuxNumber(savingsNum)
-
-					local itemCost = itemDetails:FindFirstChild("ItemCost")
-					if itemCost and itemCost:IsA("TextLabel") then
-						itemCost.RichText = true
-						itemCost.Text = '<font family="rbxasset://LuaPackages/Packages/_Index/BuilderIcons/BuilderIcons/BuilderIcons.json" weight="400">robux</font> ' .. discFormatted
-					end
-					local originalPrice = itemDetails:FindFirstChild("OriginalPrice")
-					if originalPrice and originalPrice:IsA("TextLabel") then
-						originalPrice.Visible = true
-						originalPrice.RichText = true
-						originalPrice.Text = '<s><font family="rbxasset://LuaPackages/Packages/_Index/BuilderIcons/BuilderIcons/BuilderIcons.json" weight="400">robux</font> ' .. origFormatted .. '</s>'
-					end
-					local discountSummary = productDetailsContainer:FindFirstChild("DiscountSummary")
-					if discountSummary then
-						discountSummary.Visible = true
-						local savingsTitle = discountSummary:FindFirstChild("Discount", true)
-							and discountSummary.Discount:FindFirstChild("AccordionContent", true)
-							and discountSummary.Discount.AccordionContent:FindFirstChild("SavingsItem", true)
-							and discountSummary.Discount.AccordionContent.SavingsItem:FindFirstChild("Header", true)
-							and discountSummary.Discount.AccordionContent.SavingsItem.Header:FindFirstChild("Title", true)
-						if savingsTitle and savingsTitle:IsA("TextLabel") then
-							savingsTitle.RichText = true
-							savingsTitle.Text = 'Saving  ' .. saveFormatted .. ' with Plus'
-						end
-						local savingsHeader = discountSummary:FindFirstChild("Header", true) or (discountSummary:FindFirstChild("Discount", true) and discountSummary.Discount:FindFirstChild("AccordionContent", true) and discountSummary.Discount.AccordionContent:FindFirstChild("SavingsItem", true) and discountSummary.Discount.AccordionContent.SavingsItem:FindFirstChild("Header", true))
-						local accordionContentContainer = savingsHeader and savingsHeader.Parent and savingsHeader.Parent:FindFirstChild("Content")
-						local collapseIcon = savingsHeader and savingsHeader:FindFirstChild("CollapseIcon", true) and savingsHeader.CollapseIcon:FindFirstChild("Icon")
-						if savingsHeader and accordionContentContainer then
-							local isExpanded = false
-							accordionContentContainer.Size = UDim2.new(1, 0, 0, 0)
-							savingsHeader.Active = true
-							savingsHeader.InputBegan:Connect(function(input)
-								if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-									isExpanded = not isExpanded
-									if not isExpanded then
-										if collapseIcon then
-											tween(collapseIcon, 0.2, { Rotation = -180 }, Enum.EasingStyle.Sine, Enum.EasingDirection.In)
-										end
-										tween(accordionContentContainer, 0.2, { Size = UDim2.new(1, 0, 0, 0) }, Enum.EasingStyle.Sine, Enum.EasingDirection.In)
-									else
-										if collapseIcon then
-											tween(collapseIcon, 0.2, { Rotation = 0 }, Enum.EasingStyle.Sine, Enum.EasingDirection.In)
-										end
-										tween(accordionContentContainer, 0.2, { Size = UDim2.new(1, 0, 0, 85) }, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
-									end
-								end
-							end)
-						end
-						local breakdown = discountSummary.Discount.AccordionContent.SavingsItem.Header.Parent.Content.AnimatedContainer["1"]
-						if breakdown then
-							breakdown.BreakdownSection.DiscountRow_1.Amount.Text = ("- <font family=\"rbxasset://LuaPackages/Packages/_Index/BuilderIcons/BuilderIcons/BuilderIcons.json\" weight=\"400\">robux</font> %*"):format(saveFormatted)
-							breakdown.BreakdownSection.SubtotalRow.Amount.Text = ("<font family=\"rbxasset://LuaPackages/Packages/_Index/BuilderIcons/BuilderIcons/BuilderIcons.json\" weight=\"400\">robux</font> %*"):format(origFormatted)
-							breakdown.TotalRow.Amount.Text = ("<font family=\"rbxasset://LuaPackages/Packages/_Index/BuilderIcons/BuilderIcons/BuilderIcons.json\" weight=\"400\">robux</font> %*"):format(discFormatted)
-						end
-					end
-					local upsellBanner = sheet.Content.Actions["1"]:FindFirstChild("BlackbirdUpsellBanner")
-					if upsellBanner then upsellBanner.Visible = false end
-				else
-					finalPriceNum = originalPriceNum
-					local origFormatted = formatRobuxNumber(originalPriceNum)
-					local itemCost = itemDetails:FindFirstChild("ItemCost")
-					if itemCost and itemCost:IsA("TextLabel") then
-						itemCost.RichText = true
-						itemCost.Text = '<font family="rbxasset://LuaPackages/Packages/_Index/BuilderIcons/BuilderIcons/BuilderIcons.json" weight="400">robux</font> ' .. origFormatted
-					end
-					local originalPrice = itemDetails:FindFirstChild("OriginalPrice")
-					if originalPrice and originalPrice:IsA("TextLabel") then
-						originalPrice.Visible = false
-					end
-					local discountSummary = productDetailsContainer:FindFirstChild("DiscountSummary")
-					if discountSummary then discountSummary:Destroy() end
-					local upsellBanner = sheet.Content.Actions["1"]:FindFirstChild("BlackbirdUpsellBanner")
-					if upsellBanner then
-						upsellBanner.Visible = true
-						upsellBanner.MouseButton1Click:Connect(function()
-							if foundationoverlay2 and foundationoverlay2.Parent then foundationoverlay2:Destroy() end
-							MarketplaceService:PromptRobloxSubscriptionPurchase(LocalPlayer)
-						end)
-					end
-				end
-			end)
-		end
-	end
-
-	local activeConnections = {}
-	local function SetBackdrop(state)
-		if backdrop then
-			tween(backdrop, 0.4, { BackgroundTransparency = state and 0.25 or 1 }, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
-		end
-	end
-	local function AnimateButton(b)
-		if not b then return end
-		if b.Name == "CloseAffordance" or b.Name == "Header" or b.Name == "BlackbirdUpsellBanner" then
-			table.insert(activeConnections, b.MouseEnter:Connect(function()
-				b.BackgroundTransparency = 0.92
-				b.BackgroundColor3 = Color3.fromRGB(208, 217, 251)
-			end))
-			table.insert(activeConnections, b.MouseLeave:Connect(function()
-				b.BackgroundTransparency = 1
-				b.BackgroundColor3 = Color3.fromRGB(163, 162, 165)
-			end))
-			table.insert(activeConnections, b.MouseButton1Down:Connect(function()
-				b.BackgroundTransparency = 0.82
-				b.BackgroundColor3 = Color3.fromRGB(208, 217, 251)
-			end))
-			table.insert(activeConnections, b.MouseButton1Up:Connect(function()
-				b.BackgroundTransparency = 0.92
-				b.BackgroundColor3 = Color3.fromRGB(208, 217, 251)
-			end))
-		elseif b.Name == "1" or b.Name == "BuyButton" then
-			table.insert(activeConnections, b.MouseButton1Down:Connect(function()
-				tween(b, 0.15, { BackgroundColor3 = Color3.fromRGB(69, 109, 254) }, Enum.EasingStyle.Sine)
-			end))
-			table.insert(activeConnections, b.MouseEnter:Connect(function()
-				tween(b, 0.05, { BackgroundColor3 = Color3.fromRGB(63, 104, 254) }, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
-			end))
-			table.insert(activeConnections, b.MouseLeave:Connect(function()
-				tween(b, 0.25, { BackgroundColor3 = Color3.fromRGB(51, 95, 255) }, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
-			end))
-		end
-	end
-
-	task.spawn(function()
-		local assetsToPreload = {}
-		for _, d in ipairs(foundationoverlay2:GetDescendants()) do
-			if (d:IsA("ImageLabel") or d:IsA("TextButton") or d:IsA("ImageButton")) and d.Image ~= "" then
-				assetsToPreload[#assetsToPreload + 1] = d
-			end
-		end
-		if #assetsToPreload > 0 then ContentProvider:PreloadAsync(assetsToPreload) end
-	end)
-
-	local buyButton = sheet.Content.Actions["1"].BuyButton or sheet:FindFirstChild("BuyButton", true)
-	buyButton.Active = false
-	buyButton.Interactable = false
-
-	local gradient = buyButton:FindFirstChild("Gradient") or buyButton:FindFirstChildOfClass("UIGradient")
-	if gradient then gradient.Offset = Vector2.new(0, 0) end
-
-	local isBuyEnabled = false
-	local gradientTween = nil
-	if gradient then
-		gradientTween = TweenService:Create(gradient, TweenInfo.new(2.75, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 0.7), {
-			["Offset"] = Vector2.new(1, 0)
-		})
-		gradientTween:Play()
-		gradientTween.Completed:Once(function()
-			buyButton.Active = true
-			gradient.Enabled = false
-			buyButton.Interactable = true
-			AnimateButton(buyButton)
-			isBuyEnabled = true
-		end)
-	else
-		buyButton.Active = true
-		buyButton.Interactable = true
-		AnimateButton(buyButton)
-		isBuyEnabled = true
-	end
-
-	local closeAffordance = sheet.Content.Header.Content:FindFirstChild("CloseAffordance")
-	if closeAffordance then
-		AnimateButton(closeAffordance)
-		table.insert(activeConnections, closeAffordance.Activated:Once(function()
-			SetBackdrop(false)
-			if gradientTween then gradientTween:Cancel() end
-			foundationoverlay2:Destroy()
-		end))
-	end
-
-	table.insert(activeConnections, buyButton.Activated:Connect(function()
-		if not isBuyEnabled then return end
-		isBuyEnabled = false
-
-		tween(buyButton, 0.2, { BackgroundTransparency = 0.5 }, Enum.EasingStyle.Sine)
-		local textComp = buyButton:FindFirstChildOfClass("TextLabel")
-		if textComp then
-			tween(textComp, 0.2, { TextTransparency = 0.5 }, Enum.EasingStyle.Sine)
-		end
-
-		buyButton.Active = false
-		task.wait(0.4)
-
-		SetBackdrop(false)
-		overlayPortal.SheetContainer.Visible = false
-
-		task.delay(0.04, function() SetBackdrop(true) end)
-
-		local purchasedSheetTemplate = pcTemplate:FindFirstChild("SheetPurchased")
-		if purchasedSheetTemplate then
-			local purchasedSheet = purchasedSheetTemplate:Clone()
-			purchasedSheet.Visible = false
-			purchasedSheet.Name = "Sheet"
-
-			local currentRawClean = (_G.GlobalRobuxBalanceRaw or "0"):gsub("%D", "")
-			local currentBalanceNum = tonumber(currentRawClean) or 0
-			local newBalanceNum = math.max(0, currentBalanceNum - finalPriceNum)
-			_G.GlobalRobuxBalanceRaw = formatRobuxNumber(newBalanceNum)
-			pcall(function()
-				if env.__SyntaxCorpsRefreshGifting then env.__SyntaxCorpsRefreshGifting() end
-			end)
-
-			local purchasedBalanceLabel = purchasedSheet:FindFirstChild("RobuxPrice", true)
-			if purchasedBalanceLabel then
-				purchasedBalanceLabel.RichText = true
-				purchasedBalanceLabel.Text = '<font family="rbxasset://LuaPackages/Packages/_Index/BuilderIcons/BuilderIcons/BuilderIcons.json" weight="400">robux</font> ' .. _G.GlobalRobuxBalanceRaw
-			end
-
-			purchasedSheet.Parent = overlayPortal.SheetContainer
-			sheet:Destroy()
-			sheet = purchasedSheet
-
-			pcall(function()
-				local messageLabel = sheet.Content.Content.ScrollingFrame.ScrollingFrame.Body.Message
-				if messageLabel then
-					messageLabel.Text = 'You have successfully bought ' .. fetchedItemName .. '.'
-				end
-			end)
-
-			sheet.Parent.Position = UDim2.new(0.5, 0, 0.5, 25)
-			tween(sheet.Parent, 0.4, { Position = UDim2.new(0.5, 0, 0.5, 0) }, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
-
-			overlayPortal.SheetContainer.Visible = true
-			sheet.Visible = true
-
-			pcall(function()
-				local giftWin = LocalPlayer.PlayerGui:FindFirstChild("GiftWindow")
-				if giftWin then giftWin.Enabled = false end
-				local viewportOverlay = LocalPlayer.PlayerGui:FindFirstChild("ViewportOverlay")
-				if viewportOverlay then viewportOverlay.Enabled = false end
-			end)
-
-			local successButton = sheet.Content.Actions["1"]
-			AnimateButton(successButton)
-			successButton.Activated:Once(function()
-				SetBackdrop(false)
-				tween(sheet.Parent, 0.15, { Position = UDim2.new(0.5, 0, 0.5, 27) }, Enum.EasingStyle.Sine)
-				task.wait(0.1)
-				for _, conn in ipairs(activeConnections) do
-					pcall(function() conn:Disconnect() end)
-				end
-				foundationoverlay2:Destroy()
-			end)
-		end
-	end))
-
-	sheet.Parent.Position = UDim2.new(0.5, 0, 0.5, 25)
-	sheet.Visible = true
-	SetBackdrop(true)
-	tween(sheet.Parent, 0.4, { Position = UDim2.new(0.5, 0, 0.5, 0) }, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
-end
-
-local function startPurchaseSpoof()
-	if startPurchaseSpoof._started then return end
-	startPurchaseSpoof._started = true
-	local MarketplaceService = game:GetService("MarketplaceService")
-	local CoreGui = game:GetService("CoreGui")
-	pcall(function()
-		spoofConns[#spoofConns + 1] = MarketplaceService.PromptGamePassPurchaseRequested:Connect(function(player, gamePassId)
-			if player == LocalPlayer then triggerPurchasePrompt(gamePassId, Enum.InfoType.GamePass) end
-		end)
-		spoofConns[#spoofConns + 1] = MarketplaceService.PromptProductPurchaseRequested:Connect(function(player, assetId, currencyType)
-			if player == LocalPlayer then triggerPurchasePrompt(assetId, Enum.InfoType.Product) end
-		end)
-		task.spawn(function()
-			while task.wait(0.05) do
-				pcall(function()
-					local foundation = CoreGui:FindFirstChild("FoundationOverlay", true)
-					if foundation then foundation:Destroy() end
-				end)
-			end
-		end)
-	end)
-end
-
+-- Robust pointer drag handler (ends on InputEnded + mouseHeld safety net)
 local function bindDrag(handle, onStart, onMove, onEnd)
 	local dragging, dragInput, dragStart = false, nil, nil
+
 	local function stop()
 		if not dragging then return end
 		dragging = false
 		if onEnd then onEnd() end
 	end
+
 	handle.InputBegan:Connect(function(input)
 		if not isPointer(input) then return end
 		if dragging then return end
 		dragging, dragInput, dragStart = true, input, input.Position
 		if onStart then onStart(input) end
 	end)
+
 	track(UserInput.InputEnded:Connect(function(input)
 		if not dragging then return end
 		if input == dragInput or (dragInput.UserInputType == Enum.UserInputType.MouseButton1
@@ -801,6 +437,7 @@ local function bindDrag(handle, onStart, onMove, onEnd)
 			stop()
 		end
 	end))
+
 	track(UserInput.InputChanged:Connect(function(input)
 		if not dragging then return end
 		if dragInput.UserInputType == Enum.UserInputType.Touch then
@@ -885,12 +522,14 @@ local function safe(cb, window, ...)
 	if not ok and window then window:SetStatus("Error: " .. tostring(err), THEME.danger) end
 end
 
+-- Flag registry: elements created with opts.Flag register here so configs can save and load them
 local FLAGS = {}
 local function registerFlag(name, getter, setter)
 	if type(name) == "string" and name ~= "" then
 		FLAGS[name] = { get = getter, set = setter }
 	end
 end
+
 
 local function newScroll(parent)
 	local scroll = New("ScrollingFrame", parent, {
@@ -915,9 +554,9 @@ local function newScroll(parent)
 end
 
 ------------------------------------------------------------------------
--- Open/Close Toggle Icon
+-- Open/Close Toggle Icon (Syntax Corps icon - always visible)
 ------------------------------------------------------------------------
-local ICON_ID = "rbxassetid://94579858573587"
+local ICON_ID = "rbxassetid://94579858573587" -- Syntax Corps icon
 
 local openButton = New("TextButton", screen, {
 	Name = "OpenButton",
@@ -939,6 +578,7 @@ local openStroke = New("UIStroke", openButton, {
 	Transparency = 0.25,
 })
 local openStrokeGrad = gradient(openStroke, THEME.accentBright, THEME.accentDim, 135)
+-- (Layered button shadow removed per user request)
 
 local openIcon = New("ImageLabel", openButton, {
 	Size = UDim2.fromScale(0.68, 0.68),
@@ -964,7 +604,7 @@ openButton.MouseLeave:Connect(function()
 end)
 
 ------------------------------------------------------------------------
--- Elements
+-- Elements (available on every tab / sub-tab at any depth)
 ------------------------------------------------------------------------
 local function addElements(obj, getScroll, window)
 	function obj:Section(title, icon, badge)
@@ -1036,6 +676,7 @@ local function addElements(obj, getScroll, window)
 		t:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutLine)
 		if badgeFrame then badgeFrame:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutLine) end
 		task.defer(layoutLine)
+
 		local s = {}
 		function s:SetBadge(v) if badgeLbl then badgeLbl.Text = tostring(v) end end
 		function s:SetTitle(v) t.Text = string.upper(tostring(v)) end
@@ -1440,6 +1081,9 @@ local function addElements(obj, getScroll, window)
 		return s
 	end
 
+	-- Dropdown: single or multi select, optional search box, scrollable list, icons.
+	-- Options can be strings or { Text = "Rare", Icon = "gem" }.
+	-- opts: Flag, Icon (header icon), Icons (map of option -> icon), Multi, Searchable, MaxVisible (default 6)
 	function obj:Dropdown(text, options, default, callback, opts)
 		opts = opts or {}
 		local scroll = getScroll()
@@ -1525,6 +1169,7 @@ local function addElements(obj, getScroll, window)
 			TextXAlignment = Enum.TextXAlignment.Right,
 			TextTruncate = Enum.TextTruncate.AtEnd,
 		})
+		-- Chevron drawn from two bars (the old text arrow rendered as a missing-glyph box)
 		local arrow = New("Frame", f, {
 			Size = UDim2.fromOffset(12, 12),
 			AnchorPoint = Vector2.new(0.5, 0.5),
@@ -1542,6 +1187,7 @@ local function addElements(obj, getScroll, window)
 			})
 		end
 
+		-- Header icon follows the selected option's icon, or a default icon
 		local iconSlot
 		local function headIconName()
 			local firstValue = multi and getValue()[1] or current
@@ -1755,6 +1401,7 @@ local function addElements(obj, getScroll, window)
 		return d
 	end
 
+	-- Range slider: two handles on one track, returns low and high values
 	function obj:RangeSlider(text, min, max, defLo, defHi, callback, step, opts)
 		opts = opts or {}
 		local scroll = getScroll()
@@ -1877,6 +1524,7 @@ local function addElements(obj, getScroll, window)
 		return r
 	end
 
+	-- Number input with - and + buttons. Returns Get / Set.
 	function obj:NumberInput(text, default, min, max, step, callback, opts)
 		opts = opts or {}
 		local scroll = getScroll()
@@ -1959,6 +1607,8 @@ local function addElements(obj, getScroll, window)
 		return n
 	end
 
+	-- Data table: one card per row, with the first column as title, other columns as details,
+	-- and row action buttons on the right. actions = { { Text = "Edit", Callback = fn(row, index), Danger = bool } }
 	function obj:DataTable(columns, rows, actions, opts)
 		opts = opts or {}
 		local scroll = getScroll()
@@ -2026,7 +1676,7 @@ local function addElements(obj, getScroll, window)
 				New("TextLabel", f, {
 					Size = UDim2.new(1, -(actW + 30), 0, 16),
 					Position = UDim2.fromOffset(14, 27),
-						BackgroundTransparency = 1,
+					BackgroundTransparency = 1,
 					Text = table.concat(parts, "  ·  "),
 					Font = FONT,
 					TextSize = 11,
@@ -2065,6 +1715,7 @@ local function addElements(obj, getScroll, window)
 		return t
 	end
 
+	-- Loadout manager: pick, save, load and delete named configs made with CreateConfig.
 	function obj:LoadoutManager(cfg, opts)
 		opts = opts or {}
 		local selectedName
@@ -2183,8 +1834,10 @@ local function addElements(obj, getScroll, window)
 end
 
 ------------------------------------------------------------------------
--- Pages
+-- Pages (supports SubTab nesting to any depth)
 ------------------------------------------------------------------------
+-- Screen pixels per logical pixel for the window (includes screen and window UIScale).
+-- AbsoluteSize / AbsolutePosition are in screen pixels, but UDim2.fromOffset is in logical pixels.
 local function logicalFactor(win)
 	local m = win and win._main
 	if m and m.Size.X.Offset > 0 and m.AbsoluteSize.X > 0 then
@@ -2345,6 +1998,7 @@ local function buildPage(parent, window, depth)
 			Size = UDim2.fromOffset(pillW, math.max(0, subBarFrame.AbsoluteSize.Y / k - inset * 2)),
 		}, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 
+		-- Pick closest subtab under pointer center
 		local best, bestDist
 		for _, o in ipairs(subs) do
 			if o._bg and o._bg.AbsoluteSize.X > 0 then
@@ -2519,6 +2173,7 @@ local function buildPage(parent, window, depth)
 			if n == 0 then return end
 			local avail = bar.AbsoluteSize.X / logicalFactor(window) - 8
 			local winW = (window and window._main and window._main.AbsoluteSize.X) or 780
+			-- Match sidebar auto-collapse breakpoint (< 480) on EVERY tab, regardless of subtab count
 			local showText = (winW >= 480) and (avail >= n * 86)
 			for _, o in ipairs(subs) do
 				local pad = o._bg:FindFirstChildOfClass("UIPadding")
@@ -2585,7 +2240,7 @@ local function buildPage(parent, window, depth)
 end
 
 ------------------------------------------------------------------------
--- Window
+-- Window (Syntax Corps Layout + All v2 Capabilities)
 ------------------------------------------------------------------------
 local Library = {}
 
@@ -2610,6 +2265,7 @@ function Library:Window(title, subtitle)
 		Active = true,
 	})
 	New("UICorner", main, { CornerRadius = UDim.new(0, 10) })
+	-- Separate background Frame so UIGradient does NOT multiply CanvasGroup children
 	local bgLayer = New("Frame", main, {
 		Name = "BackgroundGradient",
 		Size = UDim2.fromScale(1, 1),
@@ -2618,6 +2274,7 @@ function Library:Window(title, subtitle)
 		BorderSizePixel = 0,
 		ZIndex = 0,
 	})
+	-- Specular 1px top glass highlight
 	local topRim = New("Frame", bgLayer, {
 		Size = UDim2.new(1, -20, 0, 1),
 		Position = UDim2.fromOffset(10, 1),
@@ -2637,6 +2294,7 @@ function Library:Window(title, subtitle)
 	New("UICorner", bgLayer, { CornerRadius = UDim.new(0, 10) })
 	local bgLayerGrad = gradient(bgLayer, Color3.fromRGB(34, 36, 42), Color3.fromRGB(7, 7, 9), 135, Color3.fromRGB(16, 16, 19))
 
+	-- Soft top-edge atmospheric sheen for glass-like depth
 	local topSheen = New("Frame", bgLayer, {
 		Name = "TopSheen",
 		Size = UDim2.new(1, 0, 0, 125),
@@ -2664,6 +2322,9 @@ function Library:Window(title, subtitle)
 	local winScale = New("UIScale", main, { Scale = 1 })
 	window._main = main
 
+	-- (Layered window shadow removed per user request)
+
+	-- Left Sidebar
 	local sidebar = New("Frame", main, {
 		Name = "Sidebar",
 		ZIndex = 2,
@@ -2735,6 +2396,7 @@ function Library:Window(title, subtitle)
 		TextXAlignment = Enum.TextXAlignment.Left,
 	})
 
+	-- Rounded frosted glass container wrapping the sidebar tabs (matching video)
 	local tabContainer = New("Frame", sidebar, {
 		Name = "TabGlassCard",
 		Active = true,
@@ -2754,6 +2416,7 @@ function Library:Window(title, subtitle)
 	})
 	gradient(tabContainerStroke, Color3.fromRGB(60, 62, 70), Color3.fromRGB(178, 182, 194), 135)
 
+	-- Sliding frosted silver active pill behind sidebar tab buttons
 	local sidePill = New("Frame", tabContainer, {
 		Name = "ActiveSidePill",
 		Size = UDim2.new(1, -8, 0, 42),
@@ -2781,6 +2444,7 @@ function Library:Window(title, subtitle)
 	})
 	New("UIListLayout", tabList, { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 6) })
 
+	-- Sidebar Footer (Profile Pill + Collapse Button)
 	local footer = New("Frame", sidebar, {
 		Size = UDim2.new(1, 0, 0, 40),
 		AnchorPoint = Vector2.new(0, 1),
@@ -2889,6 +2553,7 @@ function Library:Window(title, subtitle)
 		for _, bar in ipairs(colBars) do tween(bar, 0.12, { BackgroundColor3 = THEME.subtext }) end
 	end)
 
+	-- Compact centered avatar shown only when sidebar is collapsed
 	local collapsedAvatar = New("ImageLabel", sidebar, {
 		Name = "CollapsedAvatar",
 		AnchorPoint = Vector2.new(0.5, 1),
@@ -2911,6 +2576,7 @@ function Library:Window(title, subtitle)
 		end
 	end)
 
+	-- Divider between sidebar & content
 	local divider = New("Frame", main, {
 		ZIndex = 3,
 		Position = UDim2.fromOffset(SB_OPEN, 0),
@@ -2920,6 +2586,7 @@ function Library:Window(title, subtitle)
 	})
 	gradient(divider, THEME.accentDim, Color3.fromRGB(10, 14, 24), 90, THEME.stroke)
 
+	-- Content Area
 	local content = New("Frame", main, {
 		Name = "Content",
 		ZIndex = 2,
@@ -2928,6 +2595,7 @@ function Library:Window(title, subtitle)
 		BackgroundTransparency = 1,
 	})
 
+	-- Topbar (dynamic heading, description, v2.0 badge, minimize button, drag handle)
 	local topbar = New("Frame", content, {
 		Name = "Topbar",
 		BackgroundTransparency = 1,
@@ -3017,6 +2685,7 @@ function Library:Window(title, subtitle)
 		ZIndex = 4,
 	})
 
+	-- Status Pill (bottom) with crisp vector check / alert badge
 	local statusPill = New("Frame", content, {
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, 22, 1, -14),
@@ -3042,6 +2711,7 @@ function Library:Window(title, subtitle)
 	})
 	New("UICorner", statusRing, { CornerRadius = UDim.new(1, 0) })
 	local statusRingStroke = New("UIStroke", statusRing, { Color = THEME.success, Thickness = 1.3, Transparency = 0.15 })
+	-- Pure-Luau vector checkmark (two crisp rounded strokes)
 	local checkGroup = New("Frame", statusRing, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
 	local ckShort = New("Frame", checkGroup, {
 		BackgroundColor3 = THEME.success, BorderSizePixel = 0,
@@ -3059,6 +2729,7 @@ function Library:Window(title, subtitle)
 	})
 	New("UICorner", ckShort, { CornerRadius = UDim.new(1, 0) })
 	New("UICorner", ckLong, { CornerRadius = UDim.new(1, 0) })
+	-- Pure-Luau vector alert mark (!) shown on warn/danger
 	local alertGroup = New("Frame", statusRing, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false })
 	local alStem = New("Frame", alertGroup, {
 		BackgroundColor3 = THEME.warn, BorderSizePixel = 0,
@@ -3101,12 +2772,14 @@ function Library:Window(title, subtitle)
 		tween(alDot, 0.16, { BackgroundColor3 = color })
 	end
 
+	-- Pages Container
 	local pages = New("Frame", content, {
 		Position = UDim2.fromOffset(22, 76),
 		Size = UDim2.new(1, -34, 1, -126),
 		BackgroundTransparency = 1,
 	})
 
+	-- Open / Close animations
 	local isOpen = false
 	local floatingEnabled = true
 	local seq = 0
@@ -3154,6 +2827,7 @@ function Library:Window(title, subtitle)
 	end
 	window.Gui = main
 
+	-- Mobile: fit the window to the screen, so the sidebar collapses and the text stays readable
 	local function fitForMobile()
 		if not IS_MOBILE then return end
 		local cam = workspace.CurrentCamera
@@ -3167,6 +2841,7 @@ function Library:Window(title, subtitle)
 	fitForMobile()
 	track(screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitForMobile))
 
+
 	minBtn.MouseButton1Click:Connect(function() setOpen(false) end)
 
 	local toggleKey = cfg.ToggleKey
@@ -3177,6 +2852,7 @@ function Library:Window(title, subtitle)
 	end
 	function window:SetToggleKey(k) toggleKey = k end
 
+	-- Open button: click toggles, drag moves (with debounce)
 	do
 		local startPos
 		local moved = false
@@ -3208,6 +2884,7 @@ function Library:Window(title, subtitle)
 	makeDraggable(dragHandle, main, function() restPos = main.Position end)
 	makeDraggable(sideDragHandle, main, function() restPos = main.Position end)
 
+	-- Resize grip (sleek thin corner indicator)
 	local grip = New("TextButton", main, {
 		Size = UDim2.fromOffset(26, 26),
 		AnchorPoint = Vector2.new(1, 1),
@@ -3217,7 +2894,7 @@ function Library:Window(title, subtitle)
 		AutoButtonColor = false,
 		ZIndex = 30,
 	})
-	local GRIP_COLOR = Color3.fromRGB(196, 200, 212)
+	local GRIP_COLOR = Color3.fromRGB(196, 200, 212) -- light so it is easy to see
 	local gripLines = {}
 	for _, spec in ipairs({ { w = 6, off = 3 }, { w = 11, off = 7 }, { w = 16, off = 11 } }) do
 		local ln = New("Frame", grip, {
@@ -3252,9 +2929,10 @@ function Library:Window(title, subtitle)
 				local tabCount = math.max(#tabs, 1)
 				local tabsHeight = tabCount * 42 + math.max(tabCount - 1, 0) * 6
 				local willCollapse = (rSize.X.Offset + d.X / s) < 480
+				-- Stop resizing vertically right before the footer/avatar touches the bottom sidebar tab
 				local minH = (willCollapse or collapsed)
-					and (86 + tabsHeight + 80 + 14)
-					or  (108 + tabsHeight + 46 + 14)
+					and (86 + tabsHeight + 80 + 14)   -- collapsed rail: top(86) + tabs + avatar/expand(80) + gap(14)
+					or  (108 + tabsHeight + 46 + 14)  -- expanded: top(108) + tabs + profilePill(46) + gap(14)
 				local newW = math.clamp(rSize.X.Offset + d.X / s, 300, math.max(300, (vp.X - 32) / s))
 				local newH = math.clamp(rSize.Y.Offset + d.Y / s, minH, math.max(minH, (vp.Y - 32) / s))
 				main.Size = UDim2.fromOffset(newW, newH)
@@ -3266,6 +2944,7 @@ function Library:Window(title, subtitle)
 		)
 	end
 
+	-- Collapse Sidebar (centered rail mode)
 	setCollapsed = function(state)
 		if (not state) and main.AbsoluteSize.X < 480 then return end
 		if collapsed == state then return end
@@ -3279,6 +2958,7 @@ function Library:Window(title, subtitle)
 			Size = UDim2.new(1, -(w + 1), 1, 0),
 		}, Enum.EasingStyle.Quint)
 
+		-- Center logo & collapse button cleanly in collapsed rail
 		tween(logo, 0.24, {
 			Position = collapsed and UDim2.new(0.5, -19, 0, 2) or UDim2.fromOffset(0, 2),
 		}, Enum.EasingStyle.Quint)
@@ -3289,6 +2969,7 @@ function Library:Window(title, subtitle)
 		}, Enum.EasingStyle.Quint)
 		tween(colIcon, 0.24, { Rotation = collapsed and 180 or 0 }, Enum.EasingStyle.Quint)
 
+		-- Slide tab list up neatly where WORKSPACE label sat
 		tween(tabContainer, 0.24, {
 			Position = collapsed and UDim2.fromOffset(6, 82) or UDim2.fromOffset(8, 104),
 			Size = collapsed and UDim2.new(1, -12, 1, -172) or UDim2.new(1, -16, 1, -156),
@@ -3312,6 +2993,71 @@ function Library:Window(title, subtitle)
 	end)
 	task.defer(updateCollapseVisual)
 
+	-- Toast Notifications
+	local toasts = New("Frame", screen, {
+		Size = UDim2.fromOffset(300, 500),
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.new(1, -16, 1, -16),
+		BackgroundTransparency = 1,
+	})
+	New("UIListLayout", toasts, {
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		VerticalAlignment = Enum.VerticalAlignment.Bottom,
+		Padding = UDim.new(0, 8),
+	})
+	local toastId = 0
+	function window:Notify(titleStr, text, duration, color)
+		toastId += 1
+		color = color or THEME.accent
+		local t = New("CanvasGroup", toasts, {
+			Size = UDim2.new(1, 0, 0, 58),
+			BackgroundColor3 = THEME.header,
+			BorderSizePixel = 0,
+			GroupTransparency = 1,
+			LayoutOrder = toastId,
+		})
+		New("UICorner", t, { CornerRadius = UDim.new(0, 10) })
+		New("UIStroke", t, {
+			Color = THEME.stroke,
+			Thickness = 1,
+			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+		})
+		New("Frame", t, {
+			Size = UDim2.new(0, 3, 1, -16),
+			Position = UDim2.fromOffset(8, 8),
+			BackgroundColor3 = color,
+			BorderSizePixel = 0,
+		})
+		New("TextLabel", t, {
+			Size = UDim2.new(1, -34, 0, 20),
+			Position = UDim2.fromOffset(22, 9),
+			BackgroundTransparency = 1,
+			Text = tostring(titleStr or ""),
+			Font = FONT_BOLD,
+			TextSize = 13,
+			TextColor3 = THEME.text,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+		})
+		New("TextLabel", t, {
+			Size = UDim2.new(1, -34, 0, 18),
+			Position = UDim2.fromOffset(22, 29),
+			BackgroundTransparency = 1,
+			Text = tostring(text or ""),
+			Font = FONT,
+			TextSize = 13,
+			TextColor3 = THEME.subtext,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+		})
+		tween(t, 0.25, { GroupTransparency = 0 })
+		task.delay(duration or 4, function()
+			if not t.Parent then return end
+			local tw = tween(t, 0.25, { GroupTransparency = 1 })
+			tw.Completed:Connect(function() t:Destroy() end)
+		end)
+	end
+
 	local sideScrubbing, sideScrubInput = false, nil
 	local function moveSidePill(tab, animate)
 		if not sidePill or not tab or not tab._btn then return end
@@ -3319,6 +3065,7 @@ function Library:Window(title, subtitle)
 		local btn = tab._btn
 		local targetY
 		if btn.AbsoluteSize.Y > 0 then
+			-- Use the real button position, so the highlight always sits on the selected tab
 			targetY = math.floor((btn.AbsolutePosition.Y - tabContainer.AbsolutePosition.Y) / k + 0.5)
 		else
 			local idx = 1
@@ -3336,6 +3083,7 @@ function Library:Window(title, subtitle)
 		end
 	end
 
+	-- Keep the sidebar highlight on the selected tab when the layout moves or resizes
 	track(tabContainer:GetPropertyChangedSignal("AbsolutePosition"):Connect(function()
 		if activeTab then moveSidePill(activeTab, false) end
 	end))
@@ -3343,6 +3091,7 @@ function Library:Window(title, subtitle)
 		if activeTab then moveSidePill(activeTab, false) end
 	end))
 
+	-- Sidebar Tabs (Smooth sliding frosted pill + hold-and-swipe + cross-fade)
 	local function selectTab(tab, animate, fromScrub)
 		if activeTab == tab then
 			if not fromScrub then moveSidePill(tab, animate) end
@@ -3414,6 +3163,7 @@ function Library:Window(title, subtitle)
 			Size = UDim2.new(1, -8, 0, 42),
 		}, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 
+		-- Pick closest sidebar tab under pointer center
 		local best, bestDist
 		for _, t in ipairs(tabs) do
 			if t._btn and t._btn.AbsoluteSize.Y > 0 then
@@ -3536,82 +3286,12 @@ function Library:Window(title, subtitle)
 	end
 
 	window:SetStatus("Ready.")
+	-- Built-in tabs: always present, can't be removed, Settings always last
 	creatingDefaults = true
 
 	local settingsTab = window:Tab("Settings", "settings", "Preferences and keybinds")
 	local generalSub = settingsTab:SubTab("General", "settings")
-	local giftingSub = settingsTab:SubTab("Gifting", "items")
-
-	if _G.GlobalRobuxBalanceRaw == nil then _G.GlobalRobuxBalanceRaw = "10,000" end
-	if _G.PlusDiscountEnabled == nil then _G.PlusDiscountEnabled = true end
-
-	local function formatGiftingNumber(value)
-		local digits = tostring(value or ""):gsub("%D", "")
-		local number = tonumber(digits) or 0
-		local formatted = tostring(number)
-		while true do
-			local count
-			formatted, count = formatted:gsub("^(%-?%d+)(%d%d%d)", "%1,%2")
-			if count == 0 then break end
-		end
-		return formatted
-	end
-
-	_G.GlobalRobuxBalanceRaw = formatGiftingNumber(_G.GlobalRobuxBalanceRaw)
-	giftingSub:Section("Balance Setting", "wallet")
-	giftingSub:Description("Set the balance value and Plus discount preference used by your script.")
-	local giftingBalanceBox = giftingSub:TextBox("Robux Amount", _G.GlobalRobuxBalanceRaw, function(value)
-		_G.GlobalRobuxBalanceRaw = formatGiftingNumber(value)
-	end, { Icon = "coins" })
-
-	local formattingGiftingBalance = false
-	giftingBalanceBox:GetPropertyChangedSignal("Text"):Connect(function()
-		if formattingGiftingBalance then return end
-		local raw = giftingBalanceBox.Text
-		local formatted = formatGiftingNumber(raw)
-		_G.GlobalRobuxBalanceRaw = formatted
-		if raw ~= formatted then
-			formattingGiftingBalance = true
-			local cursor = giftingBalanceBox.CursorPosition
-			giftingBalanceBox.Text = formatted
-			if cursor and cursor >= 0 then
-				giftingBalanceBox.CursorPosition = math.min(#formatted + 1, cursor + (#formatted - #raw))
-			end
-			formattingGiftingBalance = false
-		end
-	end)
-
-	giftingSub:Toggle("Plus Discount", _G.PlusDiscountEnabled, function(enabled)
-		_G.PlusDiscountEnabled = enabled
-	end)
-
-	local purchaseSpoofOn = false
-	giftingSub:Section("Purchase Sheet", "zap")
-	giftingSub:Description("Route purchase prompts through the spoofed sheet using the balance above.")
-	giftingSub:Toggle("Enable purchase spoof", true, function(on)
-		purchaseSpoofOn = on
-		if on then
-			startPurchaseSpoof()
-		else
-			pcall(function()
-				local f = game:GetService("CoreGui"):FindFirstChild("FoundationOverlay", true)
-				if f then f:Destroy() end
-			end)
-		end
-	end)
-
-	env.__SyntaxCorpsRefreshGifting = function()
-		if giftingBalanceBox and giftingBalanceBox.Parent then
-			formattingGiftingBalance = true
-			giftingBalanceBox.Text = _G.GlobalRobuxBalanceRaw
-			formattingGiftingBalance = false
-		end
-	end
-
-	-- Start the spoof immediately at load, matching the original script's always-on behavior
-	purchaseSpoofOn = true
-	startPurchaseSpoof()
-
+	
 	generalSub:Section("General", "settings")
 	generalSub:Description("UI library " .. tostring(CONFIG.Version))
 	generalSub:Keybind("Toggle UI key", toggleKey, function(key)
@@ -3633,11 +3313,12 @@ end
 ------------------------------------------------------------------------
 -- Library exports
 ------------------------------------------------------------------------
-Library.Theme = THEME
+Library.Theme = THEME      -- live theme table (edit before creating a Window)
 Library.Config = CONFIG
 Library.Flags = FLAGS
 Library.Version = CONFIG.Version
 
+-- Icon helpers: find out which icon names exist (Rayfield/Lucide list + built-in vector icons)
 function Library:GetIconNames()
 	local out, seen = {}, {}
 	local sized = type(RAYFIELD_ICONS) == "table" and (RAYFIELD_ICONS["48px"] or RAYFIELD_ICONS) or nil
@@ -3667,12 +3348,18 @@ function Library:SearchIcons(query)
 	return found
 end
 
+------------------------------------------------------------------------
+-- Config save/load
+-- Uses JSON files when the executor has file functions (writefile/readfile/isfile),
+-- otherwise keeps configs in memory for the session.
+------------------------------------------------------------------------
 local function cleanName(n)
 	local s = tostring(n or ""):gsub("[^%w_%- ]", ""):gsub("^%s+", ""):gsub("%s+$", "")
 	if s == "" then s = "default" end
 	return s
 end
 
+-- Library:CreateConfig("MyScript") -> cfg with Save, Load, Delete, List, Snapshot, Apply
 function Library:CreateConfig(folder)
 	folder = cleanName(folder or "SyntXUI")
 	local HttpService = game:GetService("HttpService")
@@ -3699,7 +3386,7 @@ function Library:CreateConfig(folder)
 		local applied = 0
 		for flag, v in pairs(type(data) == "table" and data or {}) do
 			local el = FLAGS[flag]
-			if el and pcall(el.set, v) then applied += 1 end
+			if el and pcall(el.set, v) then applied = applied + 1 end
 		end
 		return applied
 	end
