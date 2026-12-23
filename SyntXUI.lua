@@ -1,5 +1,5 @@
 --[[
-	Syntax Corps UI Library  (v40)
+	Syntax Corps UI Library  (v41)
 
 	local Lib = loadstring(game:HttpGet("https://raw.githubusercontent.com/xkyrosc/SyntX-UI/refs/heads/main/SyntXUI.lua"))()
 	local win = Lib:Window({ Title = "Syntax Corps", ToggleKey = Enum.KeyCode.RightShift })
@@ -3063,11 +3063,19 @@ function Library:Window(title, subtitle)
 	local sideScrubbing, sideScrubInput = false, nil
 	local function moveSidePill(tab, animate)
 		if not sidePill or not tab or not tab._btn then return end
-		local idx = 1
-		for i, t in ipairs(tabs) do
-			if t == tab then idx = i; break end
+		local k = logicalFactor(window)
+		local btn = tab._btn
+		local targetY
+		if btn.AbsoluteSize.Y > 0 then
+			-- Use the real button position, so the highlight always sits on the selected tab
+			targetY = math.floor((btn.AbsolutePosition.Y - tabContainer.AbsolutePosition.Y) / k + 0.5)
+		else
+			local idx = 1
+			for i, t in ipairs(tabs) do
+				if t == tab then idx = i; break end
+			end
+			targetY = 4 + (idx - 1) * (42 + 6)
 		end
-		local targetY = 4 + (idx - 1) * (42 + 6)
 		sidePill.Visible = true
 		if animate then
 			tween(sidePill, 0.28, { Position = UDim2.fromOffset(4, targetY), Size = UDim2.new(1, -8, 0, 42) }, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
@@ -3076,6 +3084,14 @@ function Library:Window(title, subtitle)
 			sidePill.Size = UDim2.new(1, -8, 0, 42)
 		end
 	end
+
+	-- Keep the sidebar highlight on the selected tab when the layout moves or resizes
+	track(tabContainer:GetPropertyChangedSignal("AbsolutePosition"):Connect(function()
+		if activeTab then moveSidePill(activeTab, false) end
+	end))
+	track(tabContainer:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		if activeTab then moveSidePill(activeTab, false) end
+	end))
 
 	-- Sidebar Tabs (Smooth sliding frosted pill + hold-and-swipe + cross-fade)
 	local function selectTab(tab, animate, fromScrub)
