@@ -143,7 +143,7 @@ local scale = New("UIScale", screen, { Scale = 1 })
 local IS_MOBILE = UserInput.TouchEnabled and not UserInput.KeyboardEnabled
 
 -- UI size chosen in Settings. Small by default on phones, Medium elsewhere.
-local SIZE_SCALES = { Small = 0.45, Medium = 0.65, Large = 0.9 }
+local SIZE_SCALES = { Small = 0.5, Medium = 0.65, Large = 0.8 }
 local uiSizeChoice = IS_MOBILE and "Small" or "Medium"
 local scaleListeners = {}
 local sizeChangeListeners = {}
@@ -2926,19 +2926,6 @@ function Library:Window(title, subtitle)
 	end
 	window.Gui = main
 
-	-- Mobile: fit the window to the screen, so the sidebar collapses and the text stays readable
-	local function fitForMobile()
-		if not IS_MOBILE then return end
-		local cam = workspace.CurrentCamera
-		if not cam then return end
-		local vp = cam.ViewportSize
-		local s = math.max(scale.Scale, 0.01)
-		local w = math.min(cfg.Width or 780, math.floor((vp.X - 16) / s))
-		local h = math.min(cfg.Height or 500, math.floor((vp.Y - 16) / s))
-		main.Size = UDim2.fromOffset(math.max(w, 300), math.max(h, 260))
-	end
-	fitForMobile()
-	track(screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitForMobile))
 
 
 	minBtn.MouseButton1Click:Connect(function() setOpen(false) end)
