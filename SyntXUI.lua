@@ -451,18 +451,42 @@ local function bindDrag(handle, onStart, onMove, onEnd)
 	end))
 end
 
+-- Keep a GUI object completely inside the ScreenGui viewport.
+-- Uses absolute geometry so AnchorPoint and UIScale are handled correctly.
+local function clampToScreen(target)
+	if not target or not target.Parent then return end
+	local viewport = screen.AbsoluteSize
+	local size = target.AbsoluteSize
+	local anchor = target.AnchorPoint
+	local minX, minY = 0, 0
+	local maxX = math.max(0, viewport.X - size.X)
+	local maxY = math.max(0, viewport.Y - size.Y)
+	local left = math.clamp(target.AbsolutePosition.X, minX, maxX)
+	local top = math.clamp(target.AbsolutePosition.Y, minY, maxY)
+	local s = math.max(scale.Scale, 0.01)
+	target.Position = UDim2.fromOffset(
+		(left + size.X * anchor.X) / s,
+		(top + size.Y * anchor.Y) / s
+	)
+end
+
 local function makeDraggable(handle, target, onEnd)
-	local startPos
+	local startAbsolute
 	bindDrag(handle,
-		function() startPos = target.Position end,
+		function() startAbsolute = target.AbsolutePosition end,
 		function(d)
+			local viewport = screen.AbsoluteSize
+			local size = target.AbsoluteSize
+			local anchor = target.AnchorPoint
+			local left = math.clamp(startAbsolute.X + d.X, 0, math.max(0, viewport.X - size.X))
+			local top = math.clamp(startAbsolute.Y + d.Y, 0, math.max(0, viewport.Y - size.Y))
 			local s = math.max(scale.Scale, 0.01)
-			target.Position = UDim2.new(
-				startPos.X.Scale, startPos.X.Offset + d.X / s,
-				startPos.Y.Scale, startPos.Y.Offset + d.Y / s
+			target.Position = UDim2.fromOffset(
+				(left + size.X * anchor.X) / s,
+				(top + size.Y * anchor.Y) / s
 			)
 		end,
-		function() if onEnd then onEnd() end end
+		function() clampToScreen(target); if onEnd then onEnd() end end
 	)
 end
 
@@ -2951,11 +2975,12 @@ function Library:Window(title, subtitle)
 			function(d)
 				if d.Magnitude > 6 then moved = true end
 				if moved then
+					local viewport = screen.AbsoluteSize
+					local size = openButton.AbsoluteSize
 					local s = math.max(scale.Scale, 0.01)
-					openButton.Position = UDim2.new(
-						startPos.X.Scale, startPos.X.Offset + d.X / s,
-						startPos.Y.Scale, startPos.Y.Offset + d.Y / s
-					)
+					local left = math.clamp(startPos.X.Offset * s + d.X, 0, math.max(0, viewport.X - size.X))
+					local top = math.clamp(startPos.Y.Offset * s + d.Y, 0, math.max(0, viewport.Y - size.Y))
+					openButton.Position = UDim2.fromOffset(left / s, top / s)
 				end
 			end,
 			function()
@@ -2969,6 +2994,12 @@ function Library:Window(title, subtitle)
 
 	makeDraggable(dragHandle, main, function() restPos = main.Position end)
 	makeDraggable(sideDragHandle, main, function() restPos = main.Position end)
+	track(screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		task.defer(function()
+			clampToScreen(main)
+			clampToScreen(openButton)
+		end)
+	end))
 
 	-- Resize grip (sleek thin corner indicator)
 	local grip = New("TextButton", main, {
@@ -3017,6 +3048,7 @@ function Library:Window(title, subtitle)
 				local newW = math.clamp(rSize.X.Offset + d.X / s, 300, math.max(300, (vp.X - 32) / s))
 				local newH = math.clamp(rSize.Y.Offset + d.Y / s, minH, math.max(minH, (vp.Y - 32) / s))
 				main.Size = UDim2.fromOffset(newW, newH)
+				task.defer(function() clampToScreen(main) end)
 				if newW < 480 and setCollapsed then
 					setCollapsed(true)
 				end
