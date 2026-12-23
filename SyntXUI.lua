@@ -3075,9 +3075,6 @@ function Library:Window(title, subtitle)
 	end)
 	task.defer(updateCollapseVisual)
 	-- Only Large keeps labels; Small and Medium show the icon-only rail, like Visuals Inc
-	table.insert(sizeChangeListeners, function()
-		setCollapsed(uiSizeChoice ~= "Large")
-	end)
 	-- Keep the whole window on screen: clear of the Roblox top bar and the screen edges
 	local function keepOnScreen()
 		local cam = workspace.CurrentCamera
@@ -3096,6 +3093,9 @@ function Library:Window(title, subtitle)
 	end
 	table.insert(scaleListeners, keepOnScreen)
 	keepOnScreen()
+	table.insert(sizeChangeListeners, function()
+		setCollapsed(uiSizeChoice ~= "Large")
+	end)
 
 	local sideScrubbing, sideScrubInput = false, nil
 	local function moveSidePill(tab, animate)
