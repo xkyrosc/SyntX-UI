@@ -1,5 +1,5 @@
 --[[
-	Syntax Corps UI Library  (v41)
+	Syntax Corps UI Library  (v43)
 
 	local Lib = loadstring(game:HttpGet("https://raw.githubusercontent.com/xkyrosc/SyntX-UI/refs/heads/main/SyntXUI.lua"))()
 	local win = Lib:Window({ Title = "Syntax Corps", ToggleKey = Enum.KeyCode.RightShift })
@@ -2782,7 +2782,6 @@ function Library:Window(title, subtitle)
 	-- Open / Close animations
 	local isOpen = false
 	local floatingEnabled = true
-	local notificationsOn = true
 	local seq = 0
 	local restPos = main.Position
 	local function setOpen(show)
@@ -3008,7 +3007,6 @@ function Library:Window(title, subtitle)
 	})
 	local toastId = 0
 	function window:Notify(titleStr, text, duration, color)
-		if not notificationsOn then return end
 		toastId += 1
 		color = color or THEME.accent
 		local t = New("CanvasGroup", toasts, {
@@ -3292,24 +3290,66 @@ function Library:Window(title, subtitle)
 	creatingDefaults = true
 
 	local settingsTab = window:Tab("Settings", "settings", "Preferences and keybinds")
-	settingsTab:Section("General", "settings")
-	settingsTab:Description("UI library " .. tostring(CONFIG.Version))
-	settingsTab:Keybind("Toggle UI key", toggleKey, function(key)
+	local generalSub = settingsTab:SubTab("General", "settings")
+	local giftingSub = settingsTab:SubTab("Gifting", "items")
+
+	-- Gifting controls (Robux balance preview + Plus discount setting)
+	if _G.GlobalRobuxBalanceRaw == nil then _G.GlobalRobuxBalanceRaw = "10,000" end
+	if _G.PlusDiscountEnabled == nil then _G.PlusDiscountEnabled = true end
+
+	local function formatGiftingNumber(value)
+		local digits = tostring(value or ""):gsub("%D", "")
+		local number = tonumber(digits) or 0
+		local formatted = tostring(number)
+		while true do
+			local count
+			formatted, count = formatted:gsub("^(%-?%d+)(%d%d%d)", "%1,%2")
+			if count == 0 then break end
+		end
+		return formatted
+	end
+
+	giftingSub:Section("Balance Setting", "wallet")
+	local giftingBalanceBox = giftingSub:TextBox("Amount", tostring(_G.GlobalRobuxBalanceRaw), function(value)
+		local formatted = formatGiftingNumber(value)
+		_G.GlobalRobuxBalanceRaw = formatted
+		-- Keep an already-open purchase sheet in sync when the overlay exists.
+		pcall(function()
+			local coreGui = game:GetService("CoreGui")
+			local foundation = coreGui:FindFirstChild("foundationoverlay2")
+			local label = foundation
+				and foundation:FindFirstChild("SafeAreaFrame")
+				and foundation.SafeAreaFrame:FindFirstChild("OverlayPortal")
+				and foundation.SafeAreaFrame.OverlayPortal:FindFirstChild("SheetContainer")
+				and foundation.SafeAreaFrame.OverlayPortal.SheetContainer:FindFirstChild("Sheet")
+				and foundation.SafeAreaFrame.OverlayPortal.SheetContainer.Sheet:FindFirstChild("RobuxPrice", true)
+			if label then
+				label.RichText = true
+				label.Text = '<font family="rbxasset://LuaPackages/Packages/_Index/BuilderIcons/BuilderIcons/BuilderIcons.json" weight="400">robux</font> ' .. formatted
+			end
+		end)
+	end, { Icon = "coins" })
+
+	-- Normalize the initial value as well.
+	_G.GlobalRobuxBalanceRaw = formatGiftingNumber(_G.GlobalRobuxBalanceRaw)
+	pcall(function() giftingBalanceBox.Text = _G.GlobalRobuxBalanceRaw end)
+
+	giftingSub:Toggle("Plus", _G.PlusDiscountEnabled, function(enabled)
+		_G.PlusDiscountEnabled = enabled
+	end)
+
+	generalSub:Section("General", "settings")
+	generalSub:Description("UI library " .. tostring(CONFIG.Version))
+	generalSub:Keybind("Toggle UI key", toggleKey, function(key)
 		window:SetToggleKey(key)
 	end, nil, { Flag = "ui_toggle_key" })
-	settingsTab:Toggle("Show notifications", true, function(on)
-		notificationsOn = on
-	end, { Flag = "ui_notifications" })
-	settingsTab:Toggle("Floating button", true, function(on)
+	generalSub:Toggle("Floating button", true, function(on)
 		floatingEnabled = on
 		openButton.Visible = (not isOpen) and on
 	end, { Flag = "ui_floating_button" })
-	settingsTab:Section("Window", "interface")
-	settingsTab:Description("Press the toggle key or the floating button to open the UI.")
-	settingsTab:Button("Close UI", function() setOpen(false) end, "x")
-	settingsTab:Divider()
-	settingsTab:Section("Danger zone", "alert")
-	settingsTab:Button("Unload script", function() Library:Destroy() end, "x")
+	generalSub:Section("Danger zone", "alert")
+	generalSub:Button("Unload script", function() Library:Destroy() end, "x")
+
 	creatingDefaults = false
 	if not activeTab then selectTab(settingsTab, false) end
 
