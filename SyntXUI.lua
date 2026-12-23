@@ -143,7 +143,7 @@ local scale = New("UIScale", screen, { Scale = 1 })
 local IS_MOBILE = UserInput.TouchEnabled and not UserInput.KeyboardEnabled
 
 -- UI size chosen in Settings. Small by default on phones, Medium elsewhere.
-local SIZE_SCALES = { Small = 0.5, Medium = 0.65, Large = 0.8 }
+local SIZE_SCALES = { Small = 0.45, Medium = 0.53, Large = 0.62 }
 local uiSizeChoice = IS_MOBILE and "Small" or "Medium"
 local scaleListeners = {}
 local sizeChangeListeners = {}
@@ -155,7 +155,7 @@ end
 
 local function setUiSize(name)
 	uiSizeChoice = name
-	for _, fn in ipairs(sizeChangeListeners) do fn() end
+	for _, fn in ipairs(sizeChangeListeners) do fn(name) end
 	updateScale()
 end
 updateScale()
@@ -3077,6 +3077,19 @@ function Library:Window(title, subtitle)
 	-- Only Large keeps labels; Small and Medium show the icon-only rail, like Visuals Inc
 	table.insert(sizeChangeListeners, function()
 		setCollapsed(uiSizeChoice ~= "Large")
+	end)
+	-- On size change keep the window where it is, but don't let its top go under the Roblox top bar
+	table.insert(sizeChangeListeners, function(name)
+		local cam = workspace.CurrentCamera
+		if not cam then return end
+		local s = SIZE_SCALES[name] or SIZE_SCALES.Medium
+		local h = main.Size.Y.Offset * s
+		local pos = main.Position
+		local top = cam.ViewportSize.Y / 2 + pos.Y.Offset * s - h / 2
+		local minTop = 48
+		if top < minTop then
+			main.Position = UDim2.new(pos.X.Scale, pos.X.Offset, pos.Y.Scale, pos.Y.Offset + math.ceil((minTop - top) / s))
+		end
 	end)
 
 	local sideScrubbing, sideScrubInput = false, nil
