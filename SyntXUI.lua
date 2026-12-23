@@ -54,7 +54,7 @@ end
 local CONFIG = {
 	Name = "Syntax Corps",
 	Subtitle = "SCRIPT HUB",
-	Version = "v2.1",
+	Version = "v47",
 }
 
 local THEME = {
@@ -1823,8 +1823,7 @@ local function addElements(obj, getScroll, window)
 			New("UICorner", b, { CornerRadius = UDim.new(0, 8) })
 			buttons[name] = b
 			b.MouseButton1Click:Connect(function()
-				if value == name then return end
-				value = name
+								value = name
 				render(true)
 				safe(callback, window, name)
 			end)
@@ -2528,7 +2527,7 @@ function Library:Window(title, subtitle)
 	-- Spacer so the last tab can scroll clear of the footer
 	New("Frame", tabList, {
 		BackgroundTransparency = 1,
-		Size = UDim2.new(1, 0, 0, 52),
+		Size = UDim2.new(1, 0, 0, 100),
 		LayoutOrder = 99999,
 	})
 
@@ -2541,6 +2540,13 @@ function Library:Window(title, subtitle)
 		BackgroundTransparency = 0,
 		BorderSizePixel = 0,
 		ZIndex = 6,
+	})
+	local footerDivider = New("Frame", footer, {
+		Size = UDim2.new(1, 0, 0, 1),
+		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+		BackgroundTransparency = 0.82,
+		BorderSizePixel = 0,
+		ZIndex = 7,
 	})
 	local profilePill = New("Frame", footer, {
 		BackgroundColor3 = Color3.new(1, 1, 1),
@@ -2645,10 +2651,10 @@ function Library:Window(title, subtitle)
 	end)
 
 	-- Compact centered avatar shown only when sidebar is collapsed
-	local collapsedAvatar = New("ImageLabel", sidebar, {
+	local collapsedAvatar = New("ImageLabel", footer, {
 		Name = "CollapsedAvatar",
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -58),
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 12),
 		Size = UDim2.fromOffset(30, 30),
 		ZIndex = 6,
 		BackgroundColor3 = Color3.fromRGB(24, 25, 30),
@@ -2931,10 +2937,6 @@ function Library:Window(title, subtitle)
 		local h = math.min(cfg.Height or 500, math.floor((vp.Y - 16) / s))
 		main.Size = UDim2.fromOffset(math.max(w, 300), math.max(h, 260))
 	end
-	table.insert(scaleListeners, fitForMobile)
-	table.insert(sizeChangeListeners, function()
-		main.Size = UDim2.fromOffset(cfg.Width or 780, cfg.Height or 500)
-	end)
 	fitForMobile()
 	track(screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitForMobile))
 
@@ -3056,7 +3058,7 @@ function Library:Window(title, subtitle)
 		}, Enum.EasingStyle.Quint)
 		tween(collapseBtn, 0.24, {
 			AnchorPoint = collapsed and Vector2.new(0.5, 0.5) or Vector2.new(1, 0.5),
-			Position = collapsed and UDim2.new(0.5, 0, 0.5, 0) or UDim2.new(1, -10, 0.5, 0),
+			Position = collapsed and UDim2.new(0.5, 0, 1, -26) or UDim2.new(1, -10, 0.5, 0),
 			Size = collapsed and UDim2.fromOffset(36, 30) or UDim2.fromOffset(32, 30),
 		}, Enum.EasingStyle.Quint)
 		tween(colIcon, 0.24, { Rotation = collapsed and 180 or 0 }, Enum.EasingStyle.Quint)
@@ -3067,6 +3069,7 @@ function Library:Window(title, subtitle)
 			Size = collapsed and UDim2.new(1, -12, 1, -88) or UDim2.new(1, -16, 1, -112),
 		}, Enum.EasingStyle.Quint)
 
+		tween(footer, 0.24, { Size = collapsed and UDim2.new(1, 0, 0, 96) or UDim2.new(1, 0, 0, 48) }, Enum.EasingStyle.Quint)
 		brandText.Visible = not collapsed
 		wsLabel.Visible = not collapsed
 		profilePill.Visible = not collapsed
