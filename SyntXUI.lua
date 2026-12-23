@@ -142,21 +142,20 @@ local scale = New("UIScale", screen, { Scale = 1 })
 -- Phones and tablets without a keyboard get a smaller UI and a window that fits the screen
 local IS_MOBILE = UserInput.TouchEnabled and not UserInput.KeyboardEnabled
 
+-- UI size chosen in Settings. Small by default on phones, Medium elsewhere.
+local SIZE_SCALES = { Small = 0.7, Medium = 0.85, Large = 1 }
+local uiSizeChoice = IS_MOBILE and "Small" or "Medium"
+local scaleListeners = {}
+
 local function updateScale()
-	local cam = workspace.CurrentCamera
-	if not cam then return end
-	local vp = cam.ViewportSize
-	if IS_MOBILE then
-		local byWidth = vp.X / 460
-		local byHeight = vp.Y / 420
-		scale.Scale = math.clamp(math.min(byWidth, byHeight, 0.9), 0.72, 0.9)
-		return
-	end
-	local wScale = (vp.X - 32) / 780
-	local hScale = (vp.Y - 32) / 500
-	scale.Scale = math.clamp(math.min(wScale, hScale, 1), 0.50, 1)
+	scale.Scale = SIZE_SCALES[uiSizeChoice] or SIZE_SCALES.Medium
+	for _, fn in ipairs(scaleListeners) do fn() end
 end
 
+local function setUiSize(name)
+	uiSizeChoice = name
+	updateScale()
+end
 updateScale()
 track(screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(updateScale))
 
@@ -1770,6 +1769,78 @@ local function addElements(obj, getScroll, window)
 		return lm
 	end
 
+	function obj:Segmented(text, options, default, callback, opts)
+		opts = opts or {}
+		local scroll = getScroll()
+		options = options or {}
+		local value = default or options[1]
+		local f = card(scroll, 66)
+		New("TextLabel", f, {
+			Size = UDim2.new(1, -32, 0, 24),
+			Position = UDim2.fromOffset(16, 6),
+			BackgroundTransparency = 1,
+			Text = text or "Options",
+			Font = FONT,
+			TextSize = 13,
+			TextColor3 = THEME.text,
+			TextXAlignment = Enum.TextXAlignment.Left,
+		})
+		local row = New("Frame", f, {
+			Size = UDim2.new(1, -24, 0, 28),
+			Position = UDim2.new(0, 12, 1, -36),
+			BackgroundColor3 = THEME.cardDeep,
+			BorderSizePixel = 0,
+		})
+		New("UICorner", row, { CornerRadius = UDim.new(0, 8) })
+
+		local buttons = {}
+		local function render(animate)
+			local t = animate and 0.15 or 0
+			for name, b in pairs(buttons) do
+				local on = name == value
+				tween(b, t, {
+					BackgroundTransparency = on and 0 or 1,
+					TextColor3 = on and THEME.onAccent or THEME.subtext,
+				})
+			end
+		end
+		for i, name in ipairs(options) do
+			local b = New("TextButton", row, {
+				Size = UDim2.new(1 / #options, 0, 1, 0),
+				Position = UDim2.new((i - 1) / #options, 0, 0, 0),
+				BackgroundColor3 = THEME.accent,
+				BackgroundTransparency = 1,
+				BorderSizePixel = 0,
+				AutoButtonColor = false,
+				Text = tostring(name),
+				Font = FONT,
+				TextSize = 12,
+				TextColor3 = THEME.subtext,
+				ZIndex = 3,
+			})
+			New("UICorner", b, { CornerRadius = UDim.new(0, 8) })
+			buttons[name] = b
+			b.MouseButton1Click:Connect(function()
+				if value == name then return end
+				value = name
+				render(true)
+				safe(callback, window, name)
+			end)
+		end
+		render(false)
+
+		local s = {}
+		function s:Get() return value end
+		function s:Set(v, silent)
+			if not buttons[v] then return end
+			value = v
+			render(true)
+			if not silent then safe(callback, window, v) end
+		end
+		registerFlag(opts.Flag, function() return value end, function(v) s:Set(v) end)
+		return s
+	end
+
 	function obj:Keybind(text, default, onChange, onPress, opts)
 		opts = opts or {}
 		local scroll = getScroll()
@@ -2838,6 +2909,7 @@ function Library:Window(title, subtitle)
 		local h = math.min(cfg.Height or 500, math.floor((vp.Y - 16) / s))
 		main.Size = UDim2.fromOffset(math.max(w, 300), math.max(h, 260))
 	end
+	table.insert(scaleListeners, fitForMobile)
 	fitForMobile()
 	track(screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitForMobile))
 
@@ -3229,6 +3301,9 @@ function Library:Window(title, subtitle)
 	
 	generalSub:Section("General", "settings")
 	generalSub:Description("UI library " .. tostring(CONFIG.Version))
+generalSub:Segmented("UI size", { "Small", "Medium", "Large" }, uiSizeChoice, function(name)
+    setUiSize(name)
+end, { Flag = "ui_size" })
 	generalSub:Keybind("Toggle UI key", toggleKey, function(key)
 		window:SetToggleKey(key)
 	end, nil, { Flag = "ui_toggle_key" })
