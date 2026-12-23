@@ -143,13 +143,13 @@ local scale = New("UIScale", screen, { Scale = 1 })
 local IS_MOBILE = UserInput.TouchEnabled and not UserInput.KeyboardEnabled
 
 -- UI size chosen in Settings. Small by default on phones, Medium elsewhere.
-local SIZE_SCALES = { Small = 0.45, Medium = 0.53, Large = 0.62 }
-local uiSizeChoice = IS_MOBILE and "Small" or "Medium"
+local SIZE_SCALES = { Large = 0.62 }
+local uiSizeChoice = "Large"
 local scaleListeners = {}
 local sizeChangeListeners = {}
 
 local function updateScale()
-	scale.Scale = SIZE_SCALES[uiSizeChoice] or SIZE_SCALES.Medium
+	scale.Scale = SIZE_SCALES[uiSizeChoice] or SIZE_SCALES.Large
 	for _, fn in ipairs(scaleListeners) do fn() end
 end
 
@@ -3078,19 +3078,24 @@ function Library:Window(title, subtitle)
 	table.insert(sizeChangeListeners, function()
 		setCollapsed(uiSizeChoice ~= "Large")
 	end)
-	-- On size change keep the window where it is, but don't let its top go under the Roblox top bar
-	table.insert(sizeChangeListeners, function(name)
+	-- Keep the whole window on screen: clear of the Roblox top bar and the screen edges
+	local function keepOnScreen()
 		local cam = workspace.CurrentCamera
 		if not cam then return end
-		local s = SIZE_SCALES[name] or SIZE_SCALES.Medium
-		local h = main.Size.Y.Offset * s
+		local vp = cam.ViewportSize
+		local k = math.max(scale.Scale, 0.01)
 		local pos = main.Position
-		local top = cam.ViewportSize.Y / 2 + pos.Y.Offset * s - h / 2
-		local minTop = 48
-		if top < minTop then
-			main.Position = UDim2.new(pos.X.Scale, pos.X.Offset, pos.Y.Scale, pos.Y.Offset + math.ceil((minTop - top) / s))
-		end
-	end)
+		local w = main.Size.X.Offset * k
+		local h = main.Size.Y.Offset * k
+		local margin, minTop = 8, 48
+		local cx = vp.X / 2 + pos.X.Offset * k
+		local cy = vp.Y / 2 + pos.Y.Offset * k
+		local left = math.clamp(cx - w / 2, margin, math.max(margin, vp.X - w - margin))
+		local top = math.clamp(cy - h / 2, minTop, math.max(minTop, vp.Y - h - margin))
+		main.Position = UDim2.new(pos.X.Scale, (left + w / 2 - vp.X / 2) / k, pos.Y.Scale, (top + h / 2 - vp.Y / 2) / k)
+	end
+	table.insert(scaleListeners, keepOnScreen)
+	keepOnScreen()
 
 	local sideScrubbing, sideScrubInput = false, nil
 	local function moveSidePill(tab, animate)
@@ -3328,9 +3333,6 @@ function Library:Window(title, subtitle)
 	
 	generalSub:Section("General", "settings")
 	generalSub:Description("UI library " .. tostring(CONFIG.Version))
-generalSub:Segmented("UI size", { "Small", "Medium", "Large" }, uiSizeChoice, function(name)
-    setUiSize(name)
-end, { Flag = "ui_size" })
 	generalSub:Keybind("Toggle UI key", toggleKey, function(key)
 		window:SetToggleKey(key)
 	end, nil, { Flag = "ui_toggle_key" })
