@@ -54,7 +54,7 @@ end
 local CONFIG = {
 	Name = "Syntax Corps",
 	Subtitle = "SCRIPT HUB",
-	Version = "v47",
+	Version = "v2.1",
 }
 
 local THEME = {
@@ -142,22 +142,21 @@ local scale = New("UIScale", screen, { Scale = 1 })
 -- Phones and tablets without a keyboard get a smaller UI and a window that fits the screen
 local IS_MOBILE = UserInput.TouchEnabled and not UserInput.KeyboardEnabled
 
--- UI size chosen in Settings. Small by default on phones, Medium elsewhere.
-local SIZE_SCALES = { Large = 0.62 }
-local uiSizeChoice = "Large"
-local scaleListeners = {}
-local sizeChangeListeners = {}
-
 local function updateScale()
-	scale.Scale = SIZE_SCALES[uiSizeChoice] or SIZE_SCALES.Large
-	for _, fn in ipairs(scaleListeners) do fn() end
+	local cam = workspace.CurrentCamera
+	if not cam then return end
+	local vp = cam.ViewportSize
+	if IS_MOBILE then
+		local byWidth = vp.X / 460
+		local byHeight = vp.Y / 420
+		scale.Scale = math.clamp(math.min(byWidth, byHeight, 0.9), 0.72, 0.9)
+		return
+	end
+	local wScale = (vp.X - 32) / 780
+	local hScale = (vp.Y - 32) / 500
+	scale.Scale = math.clamp(math.min(wScale, hScale, 1), 0.50, 1)
 end
 
-local function setUiSize(name)
-	uiSizeChoice = name
-	for _, fn in ipairs(sizeChangeListeners) do fn(name) end
-	updateScale()
-end
 updateScale()
 track(screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(updateScale))
 
@@ -451,19 +450,16 @@ local function bindDrag(handle, onStart, onMove, onEnd)
 	end))
 end
 
-local function makeDraggable(handle, target, onEnd, minTop)
-	local startAbsolute
+local function makeDraggable(handle, target, onEnd)
+	local startPos
 	bindDrag(handle,
-		function() startAbsolute = target.AbsolutePosition end,
+		function() startPos = target.Position end,
 		function(d)
-			-- Clamp while dragging, so the window never leaves the screen; nothing moves on release
-			local viewport = screen.AbsoluteSize
-			local size = target.AbsoluteSize
-			local anchor = target.AnchorPoint
-			local left = math.clamp(startAbsolute.X + d.X, 8, math.max(8, viewport.X - size.X - 8))
-			local top = math.clamp(startAbsolute.Y + d.Y, minTop or 8, math.max(minTop or 8, viewport.Y - size.Y - 8))
 			local s = math.max(scale.Scale, 0.01)
-			target.Position = UDim2.fromOffset((left + size.X * anchor.X) / s, (top + size.Y * anchor.Y) / s)
+			target.Position = UDim2.new(
+				startPos.X.Scale, startPos.X.Offset + d.X / s,
+				startPos.Y.Scale, startPos.Y.Offset + d.Y / s
+			)
 		end,
 		function() if onEnd then onEnd() end end
 	)
@@ -1774,77 +1770,6 @@ local function addElements(obj, getScroll, window)
 		return lm
 	end
 
-	function obj:Segmented(text, options, default, callback, opts)
-		opts = opts or {}
-		local scroll = getScroll()
-		options = options or {}
-		local value = default or options[1]
-		local f = card(scroll, 66)
-		New("TextLabel", f, {
-			Size = UDim2.new(1, -32, 0, 24),
-			Position = UDim2.fromOffset(16, 6),
-			BackgroundTransparency = 1,
-			Text = text or "Options",
-			Font = FONT,
-			TextSize = 13,
-			TextColor3 = THEME.text,
-			TextXAlignment = Enum.TextXAlignment.Left,
-		})
-		local row = New("Frame", f, {
-			Size = UDim2.new(1, -24, 0, 28),
-			Position = UDim2.new(0, 12, 1, -36),
-			BackgroundColor3 = THEME.cardDeep,
-			BorderSizePixel = 0,
-		})
-		New("UICorner", row, { CornerRadius = UDim.new(0, 8) })
-
-		local buttons = {}
-		local function render(animate)
-			local t = animate and 0.15 or 0
-			for name, b in pairs(buttons) do
-				local on = name == value
-				tween(b, t, {
-					BackgroundTransparency = on and 0 or 1,
-					TextColor3 = on and THEME.onAccent or THEME.subtext,
-				})
-			end
-		end
-		for i, name in ipairs(options) do
-			local b = New("TextButton", row, {
-				Size = UDim2.new(1 / #options, 0, 1, 0),
-				Position = UDim2.new((i - 1) / #options, 0, 0, 0),
-				BackgroundColor3 = THEME.accent,
-				BackgroundTransparency = 1,
-				BorderSizePixel = 0,
-				AutoButtonColor = false,
-				Text = tostring(name),
-				Font = FONT,
-				TextSize = 12,
-				TextColor3 = THEME.subtext,
-				ZIndex = 3,
-			})
-			New("UICorner", b, { CornerRadius = UDim.new(0, 8) })
-			buttons[name] = b
-			b.MouseButton1Click:Connect(function()
-								value = name
-				render(true)
-				safe(callback, window, name)
-			end)
-		end
-		render(false)
-
-		local s = {}
-		function s:Get() return value end
-		function s:Set(v, silent)
-			if not buttons[v] then return end
-			value = v
-			render(true)
-			if not silent then safe(callback, window, v) end
-		end
-		registerFlag(opts.Flag, function() return value end, function(v) s:Set(v) end)
-		return s
-	end
-
 	function obj:Keybind(text, default, onChange, onPress, opts)
 		opts = opts or {}
 		local scroll = getScroll()
@@ -2478,7 +2403,7 @@ function Library:Window(title, subtitle)
 		BackgroundColor3 = Color3.fromRGB(14, 15, 18),
 		BackgroundTransparency = 0.24,
 		Position = UDim2.fromOffset(8, 104),
-		Size = UDim2.new(1, -16, 1, -112),
+		Size = UDim2.new(1, -16, 1, -156),
 		BorderSizePixel = 0,
 		ClipsDescendants = true,
 	})
@@ -2511,45 +2436,20 @@ function Library:Window(title, subtitle)
 		Thickness = 1.1,
 	})
 
-	local tabList = New("ScrollingFrame", tabContainer, {
-		Name = "TabList",
+	local tabList = New("Frame", tabContainer, {
 		BackgroundTransparency = 1,
-		BorderSizePixel = 0,
 		Position = UDim2.fromOffset(4, 4),
 		Size = UDim2.new(1, -8, 1, -8),
-		CanvasSize = UDim2.new(0, 0, 0, 0),
-		AutomaticCanvasSize = Enum.AutomaticSize.Y,
-		ScrollBarThickness = 3,
-		ScrollBarImageColor3 = Color3.fromRGB(200, 204, 214),
-		ScrollBarImageTransparency = 0.3,
-		ScrollingDirection = Enum.ScrollingDirection.Y,
-		ElasticBehavior = Enum.ElasticBehavior.Never,
 		ZIndex = 2,
 	})
 	New("UIListLayout", tabList, { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 6) })
-	-- Spacer so the last tab can scroll clear of the footer
-	New("Frame", tabList, {
-		BackgroundTransparency = 1,
-		Size = UDim2.new(1, 0, 0, 100),
-		LayoutOrder = 99999,
-	})
 
 	-- Sidebar Footer (Profile Pill + Collapse Button)
 	local footer = New("Frame", sidebar, {
-		Size = UDim2.new(1, 0, 0, 48),
+		Size = UDim2.new(1, 0, 0, 40),
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, 0, 1, 0),
-		BackgroundColor3 = Color3.fromRGB(12, 13, 16),
-		BackgroundTransparency = 0,
-		BorderSizePixel = 0,
-		ZIndex = 6,
-	})
-	local footerDivider = New("Frame", footer, {
-		Size = UDim2.new(1, 0, 0, 1),
-		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-		BackgroundTransparency = 0.82,
-		BorderSizePixel = 0,
-		ZIndex = 7,
+		BackgroundTransparency = 1,
 	})
 	local profilePill = New("Frame", footer, {
 		BackgroundColor3 = Color3.new(1, 1, 1),
@@ -2654,14 +2554,12 @@ function Library:Window(title, subtitle)
 	end)
 
 	-- Compact centered avatar shown only when sidebar is collapsed
-	local collapsedAvatar = New("ImageLabel", footer, {
+	local collapsedAvatar = New("ImageLabel", sidebar, {
 		Name = "CollapsedAvatar",
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 12),
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -50),
 		Size = UDim2.fromOffset(30, 30),
-		ZIndex = 6,
-		BackgroundColor3 = Color3.fromRGB(24, 25, 30),
-		BackgroundTransparency = 0,
+		BackgroundColor3 = THEME.card,
 		BorderSizePixel = 0,
 		Image = "rbxthumb://type=AvatarHeadShot&id=" .. tostring(LocalPlayer.UserId) .. "&w=100&h=100",
 		ScaleType = Enum.ScaleType.Crop,
@@ -2929,6 +2827,19 @@ function Library:Window(title, subtitle)
 	end
 	window.Gui = main
 
+	-- Mobile: fit the window to the screen, so the sidebar collapses and the text stays readable
+	local function fitForMobile()
+		if not IS_MOBILE then return end
+		local cam = workspace.CurrentCamera
+		if not cam then return end
+		local vp = cam.ViewportSize
+		local s = math.max(scale.Scale, 0.01)
+		local w = math.min(cfg.Width or 780, math.floor((vp.X - 16) / s))
+		local h = math.min(cfg.Height or 500, math.floor((vp.Y - 16) / s))
+		main.Size = UDim2.fromOffset(math.max(w, 300), math.max(h, 260))
+	end
+	fitForMobile()
+	track(screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitForMobile))
 
 
 	minBtn.MouseButton1Click:Connect(function() setOpen(false) end)
@@ -2970,22 +2881,8 @@ function Library:Window(title, subtitle)
 		)
 	end
 
-	-- Keep the whole window on screen, using real pixel geometry (works after dragging too)
-	local function keepOnScreen()
-		if not main.Parent or main.AbsoluteSize.X <= 0 then return end
-		local vp = screen.AbsoluteSize
-		local size = main.AbsoluteSize
-		local anchor = main.AnchorPoint
-		local k = math.max(scale.Scale, 0.01)
-		local left = math.clamp(main.AbsolutePosition.X, 8, math.max(8, vp.X - size.X - 8))
-		local top = math.clamp(main.AbsolutePosition.Y, 48, math.max(48, vp.Y - size.Y - 8))
-		main.Position = UDim2.fromOffset((left + size.X * anchor.X) / k, (top + size.Y * anchor.Y) / k)
-		restPos = main.Position
-	end
-	table.insert(scaleListeners, keepOnScreen)
-
-	makeDraggable(dragHandle, main, function() restPos = main.Position end, 48)
-	makeDraggable(sideDragHandle, main, function() restPos = main.Position end, 48)
+	makeDraggable(dragHandle, main, function() restPos = main.Position end)
+	makeDraggable(sideDragHandle, main, function() restPos = main.Position end)
 
 	-- Resize grip (sleek thin corner indicator)
 	local grip = New("TextButton", main, {
@@ -3029,8 +2926,13 @@ function Library:Window(title, subtitle)
 				local s = math.max(scale.Scale, 0.01)
 				local cam = workspace.CurrentCamera
 				local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
-				-- Tabs scroll behind the footer, so the window can be short
-				local minH = 240
+				local tabCount = math.max(#tabs, 1)
+				local tabsHeight = tabCount * 42 + math.max(tabCount - 1, 0) * 6
+				local willCollapse = (rSize.X.Offset + d.X / s) < 480
+				-- Stop resizing vertically right before the footer/avatar touches the bottom sidebar tab
+				local minH = (willCollapse or collapsed)
+					and (86 + tabsHeight + 80 + 14)   -- collapsed rail: top(86) + tabs + avatar/expand(80) + gap(14)
+					or  (108 + tabsHeight + 46 + 14)  -- expanded: top(108) + tabs + profilePill(46) + gap(14)
 				local newW = math.clamp(rSize.X.Offset + d.X / s, 300, math.max(300, (vp.X - 32) / s))
 				local newH = math.clamp(rSize.Y.Offset + d.Y / s, minH, math.max(minH, (vp.Y - 32) / s))
 				main.Size = UDim2.fromOffset(newW, newH)
@@ -3062,7 +2964,7 @@ function Library:Window(title, subtitle)
 		}, Enum.EasingStyle.Quint)
 		tween(collapseBtn, 0.24, {
 			AnchorPoint = collapsed and Vector2.new(0.5, 0.5) or Vector2.new(1, 0.5),
-			Position = collapsed and UDim2.new(0.5, 0, 1, -26) or UDim2.new(1, -10, 0.5, 0),
+			Position = collapsed and UDim2.new(0.5, 0, 0.5, 0) or UDim2.new(1, -10, 0.5, 0),
 			Size = collapsed and UDim2.fromOffset(36, 30) or UDim2.fromOffset(32, 30),
 		}, Enum.EasingStyle.Quint)
 		tween(colIcon, 0.24, { Rotation = collapsed and 180 or 0 }, Enum.EasingStyle.Quint)
@@ -3070,10 +2972,9 @@ function Library:Window(title, subtitle)
 		-- Slide tab list up neatly where WORKSPACE label sat
 		tween(tabContainer, 0.24, {
 			Position = collapsed and UDim2.fromOffset(6, 82) or UDim2.fromOffset(8, 104),
-			Size = collapsed and UDim2.new(1, -12, 1, -88) or UDim2.new(1, -16, 1, -112),
+			Size = collapsed and UDim2.new(1, -12, 1, -172) or UDim2.new(1, -16, 1, -156),
 		}, Enum.EasingStyle.Quint)
 
-		tween(footer, 0.24, { Size = collapsed and UDim2.new(1, 0, 0, 96) or UDim2.new(1, 0, 0, 48) }, Enum.EasingStyle.Quint)
 		brandText.Visible = not collapsed
 		wsLabel.Visible = not collapsed
 		profilePill.Visible = not collapsed
@@ -3091,10 +2992,6 @@ function Library:Window(title, subtitle)
 		setCollapsed(not collapsed)
 	end)
 	task.defer(updateCollapseVisual)
-	table.insert(sizeChangeListeners, function()
-		setCollapsed(uiSizeChoice ~= "Large")
-	end)
-	keepOnScreen()
 
 	local sideScrubbing, sideScrubInput = false, nil
 	local function moveSidePill(tab, animate)
