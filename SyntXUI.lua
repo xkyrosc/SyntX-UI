@@ -1,5 +1,5 @@
 --[[
-	Syntax Corps UI Library  (v38)
+	Syntax Corps UI Library  (v39)
 
 	local Lib = loadstring(game:HttpGet("https://raw.githubusercontent.com/xkyrosc/SyntX-UI/refs/heads/main/SyntXUI.lua"))()
 	local win = Lib:Window({ Title = "Syntax Corps", ToggleKey = Enum.KeyCode.RightShift })
@@ -139,19 +139,10 @@ local screen = New("ScreenGui", guiParent, {
 
 local scale = New("UIScale", screen, { Scale = 1 })
 
--- Phones and tablets without a keyboard get a smaller UI and a window that fits the screen
-local IS_MOBILE = UserInput.TouchEnabled and not UserInput.KeyboardEnabled
-
 local function updateScale()
 	local cam = workspace.CurrentCamera
 	if not cam then return end
 	local vp = cam.ViewportSize
-	if IS_MOBILE then
-		local byWidth = vp.X / 460
-		local byHeight = vp.Y / 420
-		scale.Scale = math.clamp(math.min(byWidth, byHeight, 0.9), 0.72, 0.9)
-		return
-	end
 	local wScale = (vp.X - 32) / 780
 	local hScale = (vp.Y - 32) / 500
 	scale.Scale = math.clamp(math.min(wScale, hScale, 1), 0.50, 1)
@@ -1146,14 +1137,7 @@ local function addElements(obj, getScroll, window)
 
 		local f, stroke = card(scroll, HEAD)
 		f.ClipsDescendants = true
-		local textX = 16
-		if opts.Icon then
-			makeIcon(f, opts.Icon, 15, THEME.muted, {
-				Position = UDim2.fromOffset(16, HEAD / 2),
-				AnchorPoint = Vector2.new(0, 0.5),
-			})
-			textX = 40
-		end
+		local textX = 40
 		New("TextLabel", f, {
 			Size = UDim2.new(0.5, -textX, 0, HEAD),
 			Position = UDim2.fromOffset(textX, 0),
@@ -1176,15 +1160,42 @@ local function addElements(obj, getScroll, window)
 			TextXAlignment = Enum.TextXAlignment.Right,
 			TextTruncate = Enum.TextTruncate.AtEnd,
 		})
-		local arrow = New("TextLabel", f, {
-			Size = UDim2.fromOffset(20, HEAD),
-			Position = UDim2.new(1, -30, 0, 0),
+		-- Chevron drawn from two bars (the old text arrow rendered as a missing-glyph box)
+		local arrow = New("Frame", f, {
+			Size = UDim2.fromOffset(12, 12),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(1, -22, 0, HEAD / 2),
 			BackgroundTransparency = 1,
-			Text = "▾",
-			Font = FONT_BOLD,
-			TextSize = 12,
-			TextColor3 = THEME.subtext,
 		})
+		for _, bar in ipairs({ { 3, 3, 45 }, { 9, 3, -45 } }) do
+			New("Frame", arrow, {
+				Size = UDim2.fromOffset(9, 2),
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromOffset(bar[1], bar[2]),
+				Rotation = bar[3],
+				BackgroundColor3 = THEME.subtext,
+				BorderSizePixel = 0,
+			})
+		end
+
+		-- Header icon follows the selected option's icon, or a default icon
+		local iconSlot
+		local function headIconName()
+			local firstValue = multi and getValue()[1] or current
+			for _, it in ipairs(items) do
+				if it.value == firstValue and it.icon then return it.icon end
+			end
+			return opts.Icon or "interface"
+		end
+		local function updateHeader()
+			valLbl.Text = labelText()
+			if iconSlot then iconSlot:Destroy() end
+			iconSlot = makeIcon(f, headIconName(), 15, THEME.muted, {
+				Position = UDim2.fromOffset(16, HEAD / 2),
+				AnchorPoint = Vector2.new(0, 0.5),
+			})
+		end
+		updateHeader()
 		local head = New("TextButton", f, {
 			Size = UDim2.new(1, 0, 0, HEAD),
 			BackgroundTransparency = 1,
@@ -1319,12 +1330,12 @@ local function addElements(obj, getScroll, window)
 				row.MouseButton1Click:Connect(function()
 					if multi then
 						picked[it.value] = (not picked[it.value]) or nil
-						valLbl.Text = labelText()
+						updateHeader()
 						rebuild()
 						safe(callback, window, getValue())
 					else
 						current = it.value
-						valLbl.Text = labelText()
+						updateHeader()
 						setOpen(false)
 						safe(callback, window, current)
 					end
@@ -1362,7 +1373,7 @@ local function addElements(obj, getScroll, window)
 			else
 				current = v ~= nil and tostring(v) or nil
 			end
-			valLbl.Text = labelText()
+			updateHeader()
 			if open then
 				rebuild()
 				resize(0.15)
@@ -1371,7 +1382,7 @@ local function addElements(obj, getScroll, window)
 		end
 		function d:SetOptions(o)
 			normalize(o)
-			valLbl.Text = labelText()
+			updateHeader()
 			if open then
 				rebuild()
 				resize(0.15)
@@ -2796,19 +2807,6 @@ function Library:Window(title, subtitle)
 	end
 	window.Gui = main
 
-	-- Mobile: fit the window to the screen, so the sidebar collapses and the text stays readable
-	local function fitForMobile()
-		if not IS_MOBILE then return end
-		local cam = workspace.CurrentCamera
-		if not cam then return end
-		local vp = cam.ViewportSize
-		local s = math.max(scale.Scale, 0.01)
-		local w = math.min(cfg.Width or 780, math.floor((vp.X - 16) / s))
-		local h = math.min(cfg.Height or 500, math.floor((vp.Y - 16) / s))
-		main.Size = UDim2.fromOffset(math.max(w, 300), math.max(h, 260))
-	end
-	fitForMobile()
-	track(screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitForMobile))
 
 	minBtn.MouseButton1Click:Connect(function() setOpen(false) end)
 
