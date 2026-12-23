@@ -143,9 +143,10 @@ local scale = New("UIScale", screen, { Scale = 1 })
 local IS_MOBILE = UserInput.TouchEnabled and not UserInput.KeyboardEnabled
 
 -- UI size chosen in Settings. Small by default on phones, Medium elsewhere.
-local SIZE_SCALES = { Small = 0.55, Medium = 0.7, Large = 0.85 }
+local SIZE_SCALES = { Small = 0.45, Medium = 0.65, Large = 0.9 }
 local uiSizeChoice = IS_MOBILE and "Small" or "Medium"
 local scaleListeners = {}
+local sizeChangeListeners = {}
 
 local function updateScale()
 	scale.Scale = SIZE_SCALES[uiSizeChoice] or SIZE_SCALES.Medium
@@ -154,6 +155,7 @@ end
 
 local function setUiSize(name)
 	uiSizeChoice = name
+	for _, fn in ipairs(sizeChangeListeners) do fn() end
 	updateScale()
 end
 updateScale()
@@ -2649,7 +2651,8 @@ function Library:Window(title, subtitle)
 		Position = UDim2.new(0.5, 0, 1, -58),
 		Size = UDim2.fromOffset(30, 30),
 		ZIndex = 6,
-		BackgroundColor3 = THEME.card,
+		BackgroundColor3 = Color3.fromRGB(24, 25, 30),
+		BackgroundTransparency = 0,
 		BorderSizePixel = 0,
 		Image = "rbxthumb://type=AvatarHeadShot&id=" .. tostring(LocalPlayer.UserId) .. "&w=100&h=100",
 		ScaleType = Enum.ScaleType.Crop,
@@ -2929,6 +2932,9 @@ function Library:Window(title, subtitle)
 		main.Size = UDim2.fromOffset(math.max(w, 300), math.max(h, 260))
 	end
 	table.insert(scaleListeners, fitForMobile)
+	table.insert(sizeChangeListeners, function()
+		main.Size = UDim2.fromOffset(cfg.Width or 780, cfg.Height or 500)
+	end)
 	fitForMobile()
 	track(screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitForMobile))
 
@@ -3078,6 +3084,10 @@ function Library:Window(title, subtitle)
 		setCollapsed(not collapsed)
 	end)
 	task.defer(updateCollapseVisual)
+	-- Only Large keeps labels; Small and Medium show the icon-only rail, like Visuals Inc
+	table.insert(sizeChangeListeners, function()
+		setCollapsed(uiSizeChoice ~= "Large")
+	end)
 
 	local sideScrubbing, sideScrubInput = false, nil
 	local function moveSidePill(tab, animate)
