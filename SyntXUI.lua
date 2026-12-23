@@ -451,42 +451,18 @@ local function bindDrag(handle, onStart, onMove, onEnd)
 	end))
 end
 
--- Keep a GUI object completely inside the ScreenGui viewport.
--- Uses absolute geometry so AnchorPoint and UIScale are handled correctly.
-local function clampToScreen(target)
-	if not target or not target.Parent then return end
-	local viewport = screen.AbsoluteSize
-	local size = target.AbsoluteSize
-	local anchor = target.AnchorPoint
-	local minX, minY = 0, 0
-	local maxX = math.max(0, viewport.X - size.X)
-	local maxY = math.max(0, viewport.Y - size.Y)
-	local left = math.clamp(target.AbsolutePosition.X, minX, maxX)
-	local top = math.clamp(target.AbsolutePosition.Y, minY, maxY)
-	local s = math.max(scale.Scale, 0.01)
-	target.Position = UDim2.fromOffset(
-		(left + size.X * anchor.X) / s,
-		(top + size.Y * anchor.Y) / s
-	)
-end
-
 local function makeDraggable(handle, target, onEnd)
-	local startAbsolute
+	local startPos
 	bindDrag(handle,
-		function() startAbsolute = target.AbsolutePosition end,
+		function() startPos = target.Position end,
 		function(d)
-			local viewport = screen.AbsoluteSize
-			local size = target.AbsoluteSize
-			local anchor = target.AnchorPoint
-			local left = math.clamp(startAbsolute.X + d.X, 0, math.max(0, viewport.X - size.X))
-			local top = math.clamp(startAbsolute.Y + d.Y, 0, math.max(0, viewport.Y - size.Y))
 			local s = math.max(scale.Scale, 0.01)
-			target.Position = UDim2.fromOffset(
-				(left + size.X * anchor.X) / s,
-				(top + size.Y * anchor.Y) / s
+			target.Position = UDim2.new(
+				startPos.X.Scale, startPos.X.Offset + d.X / s,
+				startPos.Y.Scale, startPos.Y.Offset + d.Y / s
 			)
 		end,
-		function() clampToScreen(target); if onEnd then onEnd() end end
+		function() if onEnd then onEnd() end end
 	)
 end
 
@@ -2975,12 +2951,11 @@ function Library:Window(title, subtitle)
 			function(d)
 				if d.Magnitude > 6 then moved = true end
 				if moved then
-					local viewport = screen.AbsoluteSize
-					local size = openButton.AbsoluteSize
 					local s = math.max(scale.Scale, 0.01)
-					local left = math.clamp(startPos.X.Offset * s + d.X, 0, math.max(0, viewport.X - size.X))
-					local top = math.clamp(startPos.Y.Offset * s + d.Y, 0, math.max(0, viewport.Y - size.Y))
-					openButton.Position = UDim2.fromOffset(left / s, top / s)
+					openButton.Position = UDim2.new(
+						startPos.X.Scale, startPos.X.Offset + d.X / s,
+						startPos.Y.Scale, startPos.Y.Offset + d.Y / s
+					)
 				end
 			end,
 			function()
@@ -2992,14 +2967,22 @@ function Library:Window(title, subtitle)
 		)
 	end
 
-	makeDraggable(dragHandle, main, function() restPos = main.Position end)
-	makeDraggable(sideDragHandle, main, function() restPos = main.Position end)
-	track(screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-		task.defer(function()
-			clampToScreen(main)
-			clampToScreen(openButton)
-		end)
-	end))
+	-- Keep the whole window on screen, using real pixel geometry (works after dragging too)
+	local function keepOnScreen()
+		if not main.Parent or main.AbsoluteSize.X <= 0 then return end
+		local vp = screen.AbsoluteSize
+		local size = main.AbsoluteSize
+		local anchor = main.AnchorPoint
+		local k = math.max(scale.Scale, 0.01)
+		local left = math.clamp(main.AbsolutePosition.X, 8, math.max(8, vp.X - size.X - 8))
+		local top = math.clamp(main.AbsolutePosition.Y, 48, math.max(48, vp.Y - size.Y - 8))
+		main.Position = UDim2.fromOffset((left + size.X * anchor.X) / k, (top + size.Y * anchor.Y) / k)
+		restPos = main.Position
+	end
+	table.insert(scaleListeners, keepOnScreen)
+
+	makeDraggable(dragHandle, main, function() keepOnScreen() end)
+	makeDraggable(sideDragHandle, main, function() keepOnScreen() end)
 
 	-- Resize grip (sleek thin corner indicator)
 	local grip = New("TextButton", main, {
@@ -3048,7 +3031,6 @@ function Library:Window(title, subtitle)
 				local newW = math.clamp(rSize.X.Offset + d.X / s, 300, math.max(300, (vp.X - 32) / s))
 				local newH = math.clamp(rSize.Y.Offset + d.Y / s, minH, math.max(minH, (vp.Y - 32) / s))
 				main.Size = UDim2.fromOffset(newW, newH)
-				task.defer(function() clampToScreen(main) end)
 				if newW < 480 and setCollapsed then
 					setCollapsed(true)
 				end
@@ -3106,28 +3088,10 @@ function Library:Window(title, subtitle)
 		setCollapsed(not collapsed)
 	end)
 	task.defer(updateCollapseVisual)
-	-- Only Large keeps labels; Small and Medium show the icon-only rail, like Visuals Inc
-	-- Keep the whole window on screen: clear of the Roblox top bar and the screen edges
-	local function keepOnScreen()
-		local cam = workspace.CurrentCamera
-		if not cam then return end
-		local vp = cam.ViewportSize
-		local k = math.max(scale.Scale, 0.01)
-		local pos = main.Position
-		local w = main.Size.X.Offset * k
-		local h = main.Size.Y.Offset * k
-		local margin, minTop = 8, 48
-		local cx = vp.X / 2 + pos.X.Offset * k
-		local cy = vp.Y / 2 + pos.Y.Offset * k
-		local left = math.clamp(cx - w / 2, margin, math.max(margin, vp.X - w - margin))
-		local top = math.clamp(cy - h / 2, minTop, math.max(minTop, vp.Y - h - margin))
-		main.Position = UDim2.new(pos.X.Scale, (left + w / 2 - vp.X / 2) / k, pos.Y.Scale, (top + h / 2 - vp.Y / 2) / k)
-	end
-	table.insert(scaleListeners, keepOnScreen)
-	keepOnScreen()
 	table.insert(sizeChangeListeners, function()
 		setCollapsed(uiSizeChoice ~= "Large")
 	end)
+	keepOnScreen()
 
 	local sideScrubbing, sideScrubInput = false, nil
 	local function moveSidePill(tab, animate)
