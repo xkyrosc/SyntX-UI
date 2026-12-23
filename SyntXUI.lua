@@ -2993,70 +2993,7 @@ function Library:Window(title, subtitle)
 	end)
 	task.defer(updateCollapseVisual)
 
-	-- Toast Notifications
-	local toasts = New("Frame", screen, {
-		Size = UDim2.fromOffset(300, 500),
-		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(1, -16, 1, -16),
-		BackgroundTransparency = 1,
-	})
-	New("UIListLayout", toasts, {
-		SortOrder = Enum.SortOrder.LayoutOrder,
-		VerticalAlignment = Enum.VerticalAlignment.Bottom,
-		Padding = UDim.new(0, 8),
-	})
-	local toastId = 0
-	function window:Notify(titleStr, text, duration, color)
-		toastId += 1
-		color = color or THEME.accent
-		local t = New("CanvasGroup", toasts, {
-			Size = UDim2.new(1, 0, 0, 58),
-			BackgroundColor3 = THEME.header,
-			BorderSizePixel = 0,
-			GroupTransparency = 1,
-			LayoutOrder = toastId,
-		})
-		New("UICorner", t, { CornerRadius = UDim.new(0, 10) })
-		New("UIStroke", t, {
-			Color = THEME.stroke,
-			Thickness = 1,
-			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-		})
-		New("Frame", t, {
-			Size = UDim2.new(0, 3, 1, -16),
-			Position = UDim2.fromOffset(8, 8),
-			BackgroundColor3 = color,
-			BorderSizePixel = 0,
-		})
-		New("TextLabel", t, {
-			Size = UDim2.new(1, -34, 0, 20),
-			Position = UDim2.fromOffset(22, 9),
-			BackgroundTransparency = 1,
-			Text = tostring(titleStr or ""),
-			Font = FONT_BOLD,
-			TextSize = 13,
-			TextColor3 = THEME.text,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			TextTruncate = Enum.TextTruncate.AtEnd,
-		})
-		New("TextLabel", t, {
-			Size = UDim2.new(1, -34, 0, 18),
-			Position = UDim2.fromOffset(22, 29),
-			BackgroundTransparency = 1,
-			Text = tostring(text or ""),
-			Font = FONT,
-			TextSize = 13,
-			TextColor3 = THEME.subtext,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			TextTruncate = Enum.TextTruncate.AtEnd,
-		})
-		tween(t, 0.25, { GroupTransparency = 0 })
-		task.delay(duration or 4, function()
-			if not t.Parent then return end
-			local tw = tween(t, 0.25, { GroupTransparency = 1 })
-			tw.Completed:Connect(function() t:Destroy() end)
-		end)
-	end
+	-- Toast notifications removed.
 
 	local sideScrubbing, sideScrubInput = false, nil
 	local function moveSidePill(tab, animate)
@@ -3293,7 +3230,7 @@ function Library:Window(title, subtitle)
 	local generalSub = settingsTab:SubTab("General", "settings")
 	local giftingSub = settingsTab:SubTab("Gifting", "items")
 
-	-- Gifting controls (Robux balance preview + Plus discount setting)
+	-- Gifting settings used by scripts that read these globals.
 	if _G.GlobalRobuxBalanceRaw == nil then _G.GlobalRobuxBalanceRaw = "10,000" end
 	if _G.PlusDiscountEnabled == nil then _G.PlusDiscountEnabled = true end
 
@@ -3309,32 +3246,13 @@ function Library:Window(title, subtitle)
 		return formatted
 	end
 
-	giftingSub:Section("Balance Setting", "wallet")
-	local giftingBalanceBox = giftingSub:TextBox("Amount", tostring(_G.GlobalRobuxBalanceRaw), function(value)
-		local formatted = formatGiftingNumber(value)
-		_G.GlobalRobuxBalanceRaw = formatted
-		-- Keep an already-open purchase sheet in sync when the overlay exists.
-		pcall(function()
-			local coreGui = game:GetService("CoreGui")
-			local foundation = coreGui:FindFirstChild("foundationoverlay2")
-			local label = foundation
-				and foundation:FindFirstChild("SafeAreaFrame")
-				and foundation.SafeAreaFrame:FindFirstChild("OverlayPortal")
-				and foundation.SafeAreaFrame.OverlayPortal:FindFirstChild("SheetContainer")
-				and foundation.SafeAreaFrame.OverlayPortal.SheetContainer:FindFirstChild("Sheet")
-				and foundation.SafeAreaFrame.OverlayPortal.SheetContainer.Sheet:FindFirstChild("RobuxPrice", true)
-			if label then
-				label.RichText = true
-				label.Text = '<font family="rbxasset://LuaPackages/Packages/_Index/BuilderIcons/BuilderIcons/BuilderIcons.json" weight="400">robux</font> ' .. formatted
-			end
-		end)
-	end, { Icon = "coins" })
-
-	-- Normalize the initial value as well.
 	_G.GlobalRobuxBalanceRaw = formatGiftingNumber(_G.GlobalRobuxBalanceRaw)
-	pcall(function() giftingBalanceBox.Text = _G.GlobalRobuxBalanceRaw end)
-
-	giftingSub:Toggle("Plus", _G.PlusDiscountEnabled, function(enabled)
+	giftingSub:Section("Balance Setting", "wallet")
+	giftingSub:Description("Configure the balance display and Plus discount used by your gifting script.")
+	giftingSub:TextBox("Robux Amount", _G.GlobalRobuxBalanceRaw, function(value)
+		_G.GlobalRobuxBalanceRaw = formatGiftingNumber(value)
+	end, { Icon = "coins" })
+	giftingSub:Toggle("Plus Discount", _G.PlusDiscountEnabled, function(enabled)
 		_G.PlusDiscountEnabled = enabled
 	end)
 
