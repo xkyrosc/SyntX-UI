@@ -1,5 +1,5 @@
 --[[
-	Syntax Corps UI Library  (v44)
+	Syntax Corps UI Library  (v45)
 
 	local Lib = loadstring(game:HttpGet("https://raw.githubusercontent.com/xkyrosc/SyntX-UI/refs/heads/main/SyntXUI.lua"))()
 	local win = Lib:Window({ Title = "Syntax Corps", ToggleKey = Enum.KeyCode.RightShift })
@@ -18,7 +18,7 @@
 	sub:Keybind("Text", Enum.KeyCode.F, function(key) end, function() end)
 	sub:Divider() ; sub:Spacer(8)
 
-	win:SetStatus("Ready.") ; win:Notify("Title", "Message", 4)
+	win:SetStatus("Ready.")
 	win:Open() / win:Close() / win:Toggle() / win:Destroy()
 
 	Icons: any Lucide icon name from Rayfield ("home", "zap", "gem", ...), or a built-in
@@ -2992,71 +2992,6 @@ function Library:Window(title, subtitle)
 		setCollapsed(not collapsed)
 	end)
 	task.defer(updateCollapseVisual)
-
-	-- Toast Notifications
-	local toasts = New("Frame", screen, {
-		Size = UDim2.fromOffset(300, 500),
-		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(1, -16, 1, -16),
-		BackgroundTransparency = 1,
-	})
-	New("UIListLayout", toasts, {
-		SortOrder = Enum.SortOrder.LayoutOrder,
-		VerticalAlignment = Enum.VerticalAlignment.Bottom,
-		Padding = UDim.new(0, 8),
-	})
-	local toastId = 0
-	function window:Notify(titleStr, text, duration, color)
-		toastId += 1
-		color = color or THEME.accent
-		local t = New("CanvasGroup", toasts, {
-			Size = UDim2.new(1, 0, 0, 58),
-			BackgroundColor3 = THEME.header,
-			BorderSizePixel = 0,
-			GroupTransparency = 1,
-			LayoutOrder = toastId,
-		})
-		New("UICorner", t, { CornerRadius = UDim.new(0, 10) })
-		New("UIStroke", t, {
-			Color = THEME.stroke,
-			Thickness = 1,
-			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-		})
-		New("Frame", t, {
-			Size = UDim2.new(0, 3, 1, -16),
-			Position = UDim2.fromOffset(8, 8),
-			BackgroundColor3 = color,
-			BorderSizePixel = 0,
-		})
-		New("TextLabel", t, {
-			Size = UDim2.new(1, -34, 0, 20),
-			Position = UDim2.fromOffset(22, 9),
-			BackgroundTransparency = 1,
-			Text = tostring(titleStr or ""),
-			Font = FONT_BOLD,
-			TextSize = 13,
-			TextColor3 = THEME.text,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			TextTruncate = Enum.TextTruncate.AtEnd,
-		})
-		New("TextLabel", t, {
-			Size = UDim2.new(1, -34, 0, 18),
-			Position = UDim2.fromOffset(22, 29),
-			BackgroundTransparency = 1,
-			Text = tostring(text or ""),
-			Font = FONT,
-			TextSize = 13,
-			TextColor3 = THEME.subtext,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			TextTruncate = Enum.TextTruncate.AtEnd,
-		})
-		tween(t, 0.25, { GroupTransparency = 0 })
-		task.delay(duration or 4, function()
-			if not t.Parent then return end
-			local tw = tween(t, 0.25, { GroupTransparency = 1 })
-			tw.Completed:Connect(function() t:Destroy() end)
-		end)
-	end
 
 	local sideScrubbing, sideScrubInput = false, nil
 	local function moveSidePill(tab, animate)
